@@ -75,6 +75,14 @@ function registerBridge() {
       default: throw new Error('无效的窗口操作。');
     }
   });
+  ipcMain.handle('ait:window:resize', (event, size) => {
+    verifySender(event);
+    if (process.platform !== 'win32' || window.isMaximized() || window.isFullScreen()) return;
+    const { width, height } = size;
+    if (!Number.isInteger(width) || !Number.isInteger(height)) return;
+    const [minWidth, minHeight] = window.getMinimumSize();
+    window.setSize(Math.max(minWidth, Math.min(8192, width)), Math.max(minHeight, Math.min(8192, height)));
+  });
   ipcMain.handle('ait:backup:export', async (event, payload) => {
     verifySender(event);
     const snapshot = normalizeData(payload);
@@ -101,6 +109,7 @@ function openWindow() {
   window = new BrowserWindow({
     title: name, width: 1320, height: 870, minWidth: 475, minHeight: 500, show: false,
     frame: false, backgroundColor: '#f3f5f4', icon: iconPath,
+    ...(process.platform === 'win32' ? { thickFrame: false, hasShadow: false } : {}),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false }
   });
   window.webContents.setWindowOpenHandler(({ url }) => {
@@ -111,6 +120,12 @@ function openWindow() {
   window.on('page-title-updated', event => event.preventDefault());
   window.on('maximize', () => window?.webContents.send('ait:window:state', true));
   window.on('unmaximize', () => window?.webContents.send('ait:window:state', false));
+  if (process.platform === 'win32') {
+    const target = window;
+    for (const event of ['ready-to-show', 'resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen']) {
+      target.on(event, () => updateWindowCorners(target));
+    }
+  }
   window.once('ready-to-show', () => window?.show());
   window.on('close', event => {
     if (!quitting && tray) {
@@ -120,6 +135,23 @@ function openWindow() {
   });
   window.on('closed', () => { window = null; });
   window.loadFile(path.join(__dirname, '..', 'index.html')).catch(error => console.error(error));
+}
+
+function updateWindowCorners(target) {
+  if (target.isMaximized() || target.isFullScreen()) {
+    target.setShape([]);
+    return;
+  }
+  const [width, height] = target.getSize();
+  const radius = 12;
+  if (width < radius * 2 || height < radius * 2) return;
+  const bands = [{ x: 0, y: radius, width, height: height - 2 * radius }];
+  for (let y = 0; y < radius; y++) {
+    const x = Math.round(radius - Math.sqrt(radius ** 2 - (radius - y - 0.5) ** 2));
+    bands.push({ x, y, width: width - 2 * x, height: 1 },
+      { x, y: height - y - 1, width: width - 2 * x, height: 1 });
+  }
+  target.setShape(bands);
 }
 
 function showPopup(titles, ready) {
@@ -135,17 +167,24 @@ function showPopup(titles, ready) {
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
   });
   popup = notice;
+  let dismissTimer;
   notice.webContents.on('will-navigate', event => event.preventDefault());
   notice.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   notice.once('ready-to-show', () => {
     notice.showInactive();
+    dismissTimer = setTimeout(() => {
+      if (!notice.isDestroyed()) notice.close();
+    }, 25000);
     try {
       ready?.();
     } catch (error) {
       console.error('Could not mark reminders as shown', error);
     }
   });
-  notice.on('closed', () => { popup = null; });
+  notice.on('closed', () => {
+    clearTimeout(dismissTimer);
+    popup = null;
+  });
   notice.loadFile(path.join(__dirname, 'reminder.html'), { query: { titles: JSON.stringify(titles) } })
     .catch(error => {
       console.error(error);
@@ -170,7 +209,9 @@ function tick() {
   if (popup) return;
   const due = store.due().slice(0, 8);
   if (!due.length) return;
-  showPopup(due.map(task => task.name), () => {
+  const labels = due.map(task => task.name + ' · ' + task.notices
+    .map(notice => notice.label + (notice.lead ? ' ' + notice.value.slice(11) : '')).join('、'));
+  showPopup(labels, () => {
     store.recordReminders(due);
     emit('ait:data:changed');
   });

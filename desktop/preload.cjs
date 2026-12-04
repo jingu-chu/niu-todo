@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('aitDesktop', {
   makeBackup: () => ipcRenderer.sendSync('ait:backup:create'),
   exportBackup: snapshot => ipcRenderer.invoke('ait:backup:export', snapshot),
   controlWindow: action => ipcRenderer.invoke('ait:window:control', action),
+  resizeWindow: (width, height) => ipcRenderer.invoke('ait:window:resize', { width, height }),
   onWindowState: callback => { ipcRenderer.on('ait:window:state', (_event, maximized) => callback(maximized)); },
   onDataChanged: callback => { ipcRenderer.on('ait:data:changed', () => callback()); },
   onBackupsChanged: callback => { ipcRenderer.on('ait:backup:changed', () => callback()); }

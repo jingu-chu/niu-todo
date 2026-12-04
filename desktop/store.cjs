@@ -3,6 +3,11 @@ const { DatabaseSync } = require('node:sqlite');
 const defaultPlan = { frequency: 'off', day: 1, time: '18:00', savedAt: 0, lastSlot: 0 };
 const emptyData = { version: 1, tasks: [], links: [] };
 const maxDataBytes = 6 * 1024 * 1024;
+const alertFields = [
+  { stamp: 'warnedDue', time: 'due', lead: 15, label: '即将截止' },
+  { stamp: 'warnedRemind', time: 'remind', lead: 15, label: '提醒时间临近' },
+  { stamp: 'fired', time: 'remind', lead: 0, label: '待办提醒' }
+];
 
 function safeUrl(value) {
   if (typeof value !== 'string' || value.length > 2048 || !/^https?:\/\//i.test(value)) return false;
@@ -46,7 +51,14 @@ function normalizeData(data) {
       || typeof task.done !== 'boolean' || (task.fired !== null && task.fired !== task.remind)) {
       throw new Error('备份中有无效的待办。');
     }
-    return { details, detailsHtml, due: task.due, remind: task.remind, done: task.done, fired: task.fired };
+    const priority = task.priority ?? 'normal';
+    if (!['normal', 'high', 'urgent'].includes(priority)) throw new Error('备份中有无效的紧急程度。');
+    const stamps = {};
+    for (const { stamp, time } of alertFields) {
+      if (task[stamp] != null && task[stamp] !== task[time]) throw new Error('备份中有无效的提醒记录。');
+      stamps[stamp] = task[stamp] ?? null;
+    }
+    return { details, detailsHtml, priority, due: task.due, remind: task.remind, done: task.done, ...stamps };
   });
   const links = normalizeItems(data.links, link => {
     if (link.url !== '' && !safeUrl(link.url)) throw new Error('备份中有无效的应用地址。');
@@ -98,7 +110,7 @@ class WorkbenchStore {
       const previous = new Map(this.data.tasks.map(task => [task.id, task]));
       for (const task of next.tasks) {
         const saved = previous.get(task.id);
-        task.fired = saved && saved.remind === task.remind ? saved.fired : null;
+        for (const { stamp, time } of alertFields) task[stamp] = saved?.[time] === task[time] ? saved[stamp] ?? null : null;
       }
     }
     this.writeState.run('workbench', JSON.stringify(next));
@@ -145,12 +157,28 @@ class WorkbenchStore {
   }
 
   due(now = Date.now()) {
-    return this.data.tasks.filter(task => !task.done && task.remind && task.fired !== task.remind && Date.parse(task.remind) <= now);
+    return this.data.tasks.flatMap(task => {
+      if (task.done) return [];
+      const notices = alertFields.flatMap(rule => {
+        const value = task[rule.time];
+        const target = Date.parse(value);
+        if (!value || task[rule.stamp] === value || !Number.isFinite(target)
+          || now < target - rule.lead * 60000 || (rule.lead && now >= target)) return [];
+        return [{ ...rule, value }];
+      });
+      return notices.length ? [{ id: task.id, name: task.name, notices }] : [];
+    });
   }
 
   recordReminders(shown) {
-    const ids = new Map(shown.map(task => [task.id, task.remind]));
-    const tasks = this.data.tasks.map(task => ids.get(task.id) === task.remind ? { ...task, fired: task.remind } : task);
+    const byId = new Map(shown.map(task => [task.id, task.notices]));
+    const tasks = this.data.tasks.map(task => {
+      const notices = byId.get(task.id);
+      if (!notices || task.done) return task;
+      const next = { ...task };
+      for (const { stamp, time, value } of notices) if (task[time] === value) next[stamp] = value;
+      return next;
+    });
     this.saveData({ ...this.data, tasks }, { markFired: true });
   }
 

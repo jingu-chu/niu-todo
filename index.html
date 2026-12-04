@@ -125,10 +125,10 @@
   .nav-option[aria-pressed="true"]::before {
     content: "";
     position: absolute;
-    left: -10px;
+    left: 3px;
     width: 3px;
     height: 22px;
-    border-radius: 0 3px 3px 0;
+    border-radius: 3px;
     background: #8bd3b3;
   }
   .nav-option:active { background: #324a40; }
@@ -388,7 +388,11 @@
   .task-meta .task-title:hover { border-bottom-color: var(--line); }
   .task-meta .task-title:focus { border-bottom-color: var(--accent); }
   .task-meta .task-title:focus-visible { outline: none; }
-  .task-times { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); grid-column: 1 / -1; gap: 16px; }
+  .task-times { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); grid-column: 1 / -1; gap: 16px; }
+  .task-times select { min-width: 0; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 7px; color: var(--ink); background: var(--paper); }
+  .priority-mark { display: inline-block; padding: 1px 5px; margin-left: 5px; border-radius: 5px; font-size: 10px; color: #325449; background: #e2eee8; }
+  .priority-mark[data-priority="high"] { color: #744900; background: #f7e9c7; }
+  .priority-mark[data-priority="urgent"] { color: #933732; background: #f7dfdb; }
   .task-times label { display: grid; gap: 7px; min-width: 0; color: var(--muted); font-size: 12px; }
   .task-times input {
     height: 38px;
@@ -417,6 +421,7 @@
   .rich-tools .action { min-width: 31px; min-height: 32px; padding: 5px 8px; color: #45534d; font-size: 12px; }
   .rich-tools .action:hover { background: var(--soft-strong); color: var(--accent-hover); }
   .rich-tools .action:active { background: #d1e4da; }
+  .text-color { min-height: 32px; align-self: center; padding: 3px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: 12px; }
   .rich-tools .action:nth-child(2) { font-weight: 700; }
   .rich-tools .action:nth-child(3) { font-style: italic; }
   .rich-tools .action:nth-child(4) { text-decoration: underline; text-underline-offset: 3px; }
@@ -607,7 +612,11 @@
     box-shadow: 0 8px 24px rgb(20 35 29 / 16%);
     animation: toast-in 160ms ease-out;
   }
-  html.desktop .layout { width: 100%; height: 100dvh; min-height: 0; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  html.desktop body { background: linear-gradient(to right, var(--rail) 0 24px, var(--paper) 24px); }
+  html.desktop .layout { width: 100%; height: 100dvh; min-height: 0; max-height: none; margin: 0; border: 0; border-radius: 12px; }
+  html.desktop .layout::after { content: ""; position: fixed; inset: 0; border: 1px solid #152c241c; border-radius: inherit; pointer-events: none; z-index: 2; }
+  html.desktop[data-maximized="true"] .layout::after { display: none; }
+  html.desktop[data-maximized="true"] .layout { border: 0; border-radius: 0; }
   html.desktop .task-meta, html.desktop .workspace-head { padding-top: 40px; }
   .window-drag { position: fixed; top: 0; left: 0; right: 138px; z-index: 3; height: 28px; -webkit-app-region: drag; }
   .window-controls { position: fixed; top: 0; right: 0; z-index: 4; display: flex; -webkit-app-region: no-drag; }
@@ -615,6 +624,9 @@
   .window-controls button:hover { background: #edf2ef; color: var(--ink); }
   .window-controls [data-window="close"]:hover { background: #c42b1c; color: #ffffff; }
   .window-controls button:focus-visible { outline-offset: -3px; }
+  .window-resize-grip { position: fixed; z-index: 5; right: 0; bottom: 0; width: 17px; height: 17px; cursor: nwse-resize; touch-action: none; -webkit-app-region: no-drag; }
+  .window-resize-grip::after { content: ""; position: absolute; inset: 4px; border-right: 1px solid var(--subtle); border-bottom: 1px solid var(--subtle); border-radius: 0 0 3px 0; }
+  html.desktop[data-maximized="true"] .window-resize-grip { display: none; }
   .window-controls span { font-size: 15px; line-height: 1; }
   @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
   @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
@@ -627,7 +639,6 @@
     .layout { grid-template-columns: 72px 300px minmax(0, 1fr); }
     .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 72px minmax(0, 1fr); }
     .rail { padding-right: 8px; padding-left: 8px; }
-    .nav-option[aria-pressed="true"]::before { left: -8px; }
     .task-meta { padding-right: 24px; padding-left: 24px; }
     .task-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .editor-head { padding-right: 18px; padding-left: 18px; }
@@ -638,7 +649,6 @@
     .layout { grid-template-columns: 64px 260px minmax(0, 1fr); width: calc(100% - 24px); height: calc(100dvh - 24px); margin: 12px auto; }
     .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 64px minmax(0, 1fr); }
     .rail { padding-right: 6px; padding-left: 6px; }
-    .nav-option[aria-pressed="true"]::before { left: -6px; }
     .list-pane { padding-right: 9px; padding-left: 9px; }
     .task-meta { gap: 16px; padding: 24px 20px 20px; }
     .task-times { grid-template-columns: 1fr; gap: 12px; }
@@ -660,7 +670,6 @@
     .rail { grid-row: 1 / span 2; gap: 20px; padding: 16px 5px 12px; }
     .brand-mark { width: 36px; height: 36px; border-radius: 10px; font-size: 11px; }
     .nav-option { min-height: 52px; font-size: 10px; }
-    .nav-option[aria-pressed="true"]::before { left: -5px; }
     .nav-icon { width: 19px; height: 19px; }
     .list-pane { min-height: 420px; padding: 20px 9px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
     #task-list { max-height: 440px; }
@@ -714,6 +723,7 @@
   </defs>
 </svg>
 <div class="window-drag" id="window-drag" aria-hidden="true" hidden></div>
+<div class="window-resize-grip" id="window-resize-grip" aria-hidden="true" title="拖动调整窗口大小" hidden></div>
 <div class="window-controls" id="window-controls" role="group" aria-label="窗口操作" hidden>
   <button type="button" data-window="minimize" aria-label="最小化" title="最小化"><span aria-hidden="true">−</span></button>
   <button type="button" data-window="maximize" aria-label="最大化" title="最大化"><span aria-hidden="true">□</span></button>
@@ -912,7 +922,9 @@
     return data.tasks.every(item => validItem(item) && validDate(item.due) && validDate(item.remind)
       && (item.details === undefined || (typeof item.details === 'string' && item.details.length <= 4000))
       && (item.detailsHtml === undefined || (typeof item.detailsHtml === 'string' && item.detailsHtml.length <= 48000))
-      && typeof item.done === 'boolean' && (item.fired === null || item.fired === item.remind))
+      && (item.priority === undefined || ['normal', 'high', 'urgent'].includes(item.priority))
+      && typeof item.done === 'boolean' && (item.fired === null || item.fired === item.remind)
+      && (item.warnedDue == null || item.warnedDue === item.due) && (item.warnedRemind == null || item.warnedRemind === item.remind))
       && data.links.every(item => validItem(item) && (item.url === '' || safeUrl(item.url)) && validAppLogo(item.logo))
       && unique(data.tasks) && unique(data.links);
   }
@@ -1061,7 +1073,10 @@
     const caption = create('span', 'secondary' + (state === '已逾期' ? ' late' : ''), subtitle);
     const draftMark = create('span', 'task-draft', '未保存');
     draftMark.hidden = !drafts.has(item.id);
-    caption.append(draftMark);
+    const priority = item.priority ?? 'normal';
+    const badge = create('span', 'priority-mark', priorityLabels[priority]);
+    badge.dataset.priority = priority;
+    caption.append(badge, draftMark);
     details.append(create('span', 'item-title', item.name), caption);
     pick.append(icon(item, 'tasks', index), details);
     const checkbox = create('input', '');
@@ -1103,7 +1118,8 @@
 
 
 
-  const richTags = new Set(['A', 'B', 'BLOCKQUOTE', 'BR', 'DIV', 'EM', 'H2', 'H3', 'I', 'LI', 'OL', 'P', 'S', 'STRIKE', 'STRONG', 'U', 'UL']);
+  const priorityLabels = { normal: '普通', high: '重要', urgent: '紧急' };
+  const richTags = new Set(['A', 'B', 'BLOCKQUOTE', 'BR', 'DIV', 'EM', 'FONT', 'H2', 'H3', 'I', 'LI', 'OL', 'P', 'S', 'SPAN', 'STRIKE', 'STRONG', 'U', 'UL']);
   const discardedTags = new Set(['EMBED', 'IFRAME', 'IMG', 'MATH', 'OBJECT', 'SCRIPT', 'STYLE', 'SVG', 'TEMPLATE']);
 
   function cleanRichHtml(html) {
@@ -1123,7 +1139,11 @@
           copyChildren(child, to, depth + 1);
           continue;
         }
-        const element = document.createElement(child.tagName);
+        const element = document.createElement(child.tagName === 'FONT' ? 'span' : child.tagName);
+        const color = child.style.color || child.getAttribute('color') || '';
+        if (/^(?:#[\da-f]{3}(?:[\da-f]{3})?|rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\))$/i.test(color)) {
+          element.style.color = color;
+        }
         if (href) {
           element.href = href;
           element.target = '_blank';
@@ -1148,6 +1168,7 @@
       name: item.name,
       due: item.due,
       remind: item.remind,
+      priority: item.priority ?? 'normal',
       html: item.detailsHtml ? cleanRichHtml(item.detailsHtml) : text.innerHTML
     };
   }
@@ -1232,6 +1253,22 @@
     });
     link.type = 'button';
     toolbar.append(link);
+    const color = create('select', 'text-color');
+    color.setAttribute('aria-label', '文字颜色');
+    color.title = '选中文字后设置颜色';
+    const placeholder = create('option', '', '文字颜色');
+    placeholder.value = '';
+    color.append(placeholder);
+    for (const [label, value] of [['默认', '#233533'], ['红色', '#a63835'], ['橙色', '#985517'], ['绿色', '#18715b'], ['蓝色', '#285da5'], ['紫色', '#714c9a']]) {
+      const option = create('option', '', label);
+      option.value = value;
+      color.append(option);
+    }
+    color.addEventListener('change', () => {
+      if (color.value) format('foreColor', color.value);
+      color.value = '';
+    });
+    toolbar.append(color);
     toolbar.addEventListener('mousedown', event => {
       if (event.target.closest('button')) event.preventDefault();
     });
@@ -1303,6 +1340,17 @@
     }
     const due = timeField('截止时间', draft.due, 'task-due');
     const remind = timeField('提醒时间', draft.remind, 'task-remind');
+    const priority = create('select', '');
+    priority.id = 'task-priority';
+    for (const [value, label] of Object.entries(priorityLabels)) {
+      const option = create('option', '', label);
+      option.value = value;
+      priority.append(option);
+    }
+    priority.value = draft.priority;
+    const priorityField = create('label', '', '紧急程度');
+    priorityField.append(priority);
+    times.append(priorityField);
     metadata.append(create('h2', '', isNew ? '新增待办' : '待办详情'), titleLabel, times);
     for (const field of [title, due, remind]) field.setAttribute('form', form.id);
 
@@ -1317,7 +1365,7 @@
     save.title = '保存（' + shortcut + '）';
     footer.append(status, create('kbd', '', shortcut + ' 保存'));
     const values = () => ({
-      name: title.value, due: due.value, remind: remind.value,
+      name: title.value, due: due.value, remind: remind.value, priority: priority.value,
       html: editor.innerText.trim() ? cleanRichHtml(editor.innerHTML) : ''
     });
 
@@ -1333,7 +1381,7 @@
 
     const { shell, editor, head } = richEditor(draft.html, update);
     head.append(save);
-    for (const field of [title, due, remind]) {
+    for (const field of [title, due, remind, priority]) {
       field.addEventListener('input', () => {
         field.setCustomValidity('');
         update();
@@ -1372,7 +1420,9 @@
 
       const saved = {
         ...item, name, details: plain, detailsHtml: current.html, due: current.due,
-        remind: current.remind, fired: item.remind === current.remind ? item.fired : null
+        remind: current.remind, priority: current.priority, fired: item.remind === current.remind ? item.fired : null,
+        warnedDue: item.due === current.due ? item.warnedDue ?? null : null,
+        warnedRemind: item.remind === current.remind ? item.warnedRemind ?? null : null
       };
       const tasks = isNew ? [saved, ...data.tasks] : data.tasks.map(task => task.id === item.id ? saved : task);
       const next = { ...data, tasks };
@@ -1758,13 +1808,31 @@
   function checkReminders() {
     if (desktop) return;
     if (document.querySelector('dialog[open]')) return;
-    const now = new Date();
-    const item = data.tasks.find(task => !task.done && task.remind && task.fired !== task.remind && new Date(task.remind) <= now);
-    if (!item) return;
-    item.fired = item.remind;
-    persist();
-    render();
-    showReminder('待办提醒', item.name);
+    const now = Date.now();
+    for (const task of data.tasks) {
+      if (task.done) continue;
+      const notices = [];
+      const advanced = (time, stamp, label) => {
+        const value = task[time];
+        const at = Date.parse(value);
+        if (value && task[stamp] !== value && now >= at - 15 * 60000 && now < at) {
+          task[stamp] = value;
+          notices.push(label + ' ' + value.slice(11));
+        }
+      };
+      advanced('due', 'warnedDue', '即将截止');
+      advanced('remind', 'warnedRemind', '提醒时间临近');
+      if (task.remind && task.fired !== task.remind && Date.parse(task.remind) <= now) {
+        task.fired = task.remind;
+        notices.push('提醒时间已到');
+      }
+      if (notices.length) {
+        persist();
+        render();
+        showReminder('待办提醒', task.name + ' · ' + notices.join('、'));
+        return;
+      }
+    }
   }
 
   byId('add-task').addEventListener('click', () => {
@@ -2083,10 +2151,32 @@
 
   if (desktop) {
     byId('window-drag').hidden = false;
+    if (navigator.platform.startsWith('Win')) {
+      const grip = byId('window-resize-grip');
+      grip.hidden = false;
+      let drag = null;
+      let frame = 0;
+      grip.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        grip.setPointerCapture(event.pointerId);
+        drag = { x: event.screenX, y: event.screenY, width: innerWidth, height: innerHeight };
+      });
+      const resize = event => {
+        if (!drag) return;
+        const width = Math.round(drag.width + event.screenX - drag.x);
+        const height = Math.round(drag.height + event.screenY - drag.y);
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => desktop.resizeWindow(width, height).catch(console.error));
+      };
+      grip.addEventListener('pointermove', resize);
+      grip.addEventListener('pointerup', event => { resize(event); drag = null; });
+      grip.addEventListener('lostpointercapture', () => { drag = null; });
+    }
     const controls = byId('window-controls');
     controls.hidden = false;
     const maximize = controls.querySelector('[data-window="maximize"]');
     desktop.onWindowState(maximized => {
+      document.documentElement.dataset.maximized = String(maximized);
       const label = maximized ? '还原窗口' : '最大化';
       maximize.title = label;
       maximize.setAttribute('aria-label', label);
@@ -2104,7 +2194,12 @@
       const fired = new Map(result.value.tasks.map(task => [task.id, task]));
       for (const task of data.tasks) {
         const updated = fired.get(task.id);
-        if (updated && updated.remind === task.remind) task.fired = updated.fired;
+        if (!updated) continue;
+        if (updated.remind === task.remind) {
+          task.fired = updated.fired;
+          task.warnedRemind = updated.warnedRemind;
+        }
+        if (updated.due === task.due) task.warnedDue = updated.warnedDue;
       }
       if (!document.querySelector('#task-editor:focus-within, #task-meta:focus-within, dialog[open]')) render();
     });
