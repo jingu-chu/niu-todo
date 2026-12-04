@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>牛马工作台 · 待办提醒</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px;border-top:4px solid #18765c;color:#1d2925;background:#fff;font:14px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+  h1{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;line-height:1.35;letter-spacing:-.02em}
+  h1::before{content:"";width:9px;height:9px;border-radius:3px;background:#18765c}
+  ul{margin:20px 0;padding:0;max-height:250px;overflow:auto;overflow-wrap:anywhere;list-style:none;scrollbar-width:thin;scrollbar-color:#cbd6d1 transparent}
+  li{padding:10px 0;border-top:1px solid #e2e8e5;color:#46544e}
+  li:last-child{border-bottom:1px solid #e2e8e5}
+  button{display:block;min-width:88px;min-height:36px;margin-left:auto;padding:7px 14px;border:1px solid #18765c;border-radius:8px;color:#fff;background:#18765c;font:inherit;font-size:13px;cursor:pointer}
+  button:hover{background:#115f49;border-color:#115f49}
+  button:active{background:#0d503d}
+  button:focus-visible{outline:2px solid #18765c;outline-offset:3px}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<h1 id="title">待办提醒</h1>
+<ul id="items"></ul>
+<button id="close" autofocus>知道了</button>
+<script>
+  const params = new URLSearchParams(location.search);
+  for (const title of JSON.parse(params.get('titles') || '[]')) {
+    const item = document.createElement('li');
+    item.textContent = title;
+    document.getElementById('items').append(item);
+  }
+  document.getElementById('close').addEventListener('click', () => window.close());
+</script>
+</html>

@@ -1,0 +1,30 @@
+# 牛马工作台桌面版
+
+工作台提供富文本待办、桌面提醒、应用入口和本地备份。左栏新增或右键删除待办，右栏可编辑标题、截止时间、提醒时间和正文。原型中已有的数据可在设置中导出 JSON，再用桌面版的「从文件恢复」迁移。
+
+## 技术方案
+
+- **Electron** 管理窗口和后台运行。关闭主窗口后，Windows 通知区域或 macOS 菜单栏中的工作台继续运行，负责提醒和定时备份。彻底退出后，可在下次启动补处理到期提醒和最近一个错过的备份时段。
+- **SQLite** 通过 Electron 主进程的 Node.js 内置 `node:sqlite` 访问。无需独立数据库服务，也无需为三个架构另外编译 SQLite 扩展。当前工作数据、备份计划和最近五份快照由 SQLite 持久化。
+- **数据文件** 沿用旧版目录，升级后可直接读取原有数据。Windows 为 `%APPDATA%\AIT Workbench\workbench.sqlite`，macOS 为 `~/Library/Application Support/AIT Workbench/workbench.sqlite`。换电脑时使用 JSON 导出和恢复。
+- **应用入口** 通过系统默认浏览器打开 HTTP 或 HTTPS 地址。界面使用受限的 Electron IPC 访问数据库和本地文件对话框。
+
+## 启动与打包
+
+安装 Node.js 24 和 npm 后，在项目目录运行：
+
+```sh
+npm ci
+npm start
+```
+
+| 目标 | 构建命令 | 产物 |
+| --- | --- | --- |
+| Windows x64 | `npm run dist:win` | 每用户安装的 NSIS EXE |
+| macOS Apple Silicon | `npm run dist:mac:arm64` | 带 `arm64` 后缀的 DMG 和 ZIP |
+| macOS Intel | `npm run dist:mac:x64` | 带 `x64` 后缀的 DMG 和 ZIP |
+| macOS 两种架构 | `npm run dist:mac` | 分别生成两个架构的 DMG 和 ZIP |
+
+输出目录为 `dist/`。在 macOS 构建机上运行 Mac 打包命令。正式对外分发时应使用组织的 Developer ID Application 证书，并向 Apple 提交公证。签名配置通过构建环境传入，仓库中无需保存证书或账号凭据。
+
+参考 [Electron 托盘 API](https://www.electronjs.org/docs/latest/api/tray)、[Node.js SQLite API](https://nodejs.org/api/sqlite.html)、[electron-builder macOS 构建](https://www.electron.build/v26/docs/mac/)和 [macOS 公证](https://www.electron.build/docs/features/code-signing/notarization/)。

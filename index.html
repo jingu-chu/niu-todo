@@ -1,0 +1,2172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>牛马工作台</title>
+<style>
+  :root {
+    color-scheme: light;
+    --canvas: #f3f5f4;
+    --paper: #ffffff;
+    --surface: #f8faf9;
+    --ink: #1d2925;
+    --muted: #68766f;
+    --subtle: #8b9690;
+    --line: #e2e8e5;
+    --line-strong: #cbd6d1;
+    --accent: #18765c;
+    --accent-hover: #115f49;
+    --accent-active: #0d503d;
+    --soft: #eaf4ef;
+    --soft-strong: #dcebe4;
+    --rail: #182420;
+    --danger: #b5453c;
+    --radius-sm: 7px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { min-width: 320px; background: var(--canvas); }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 14px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; }
+  button, a, input, select { -webkit-tap-highlight-color: transparent; }
+  button { color: inherit; cursor: pointer; }
+  button, input, select { border-radius: 0; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [contenteditable]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection { background: var(--soft-strong); color: var(--ink); }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { text-wrap: balance; }
+  output, .metric, .game-tile { font-variant-numeric: tabular-nums; }
+  .svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .icon {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+  }
+  .icon-sm { width: 15px; height: 15px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .layout {
+    display: grid;
+    grid-template-columns: 80px 336px minmax(0, 1fr);
+    width: min(1440px, calc(100% - 48px));
+    height: calc(100dvh - 48px);
+    min-height: 560px;
+    max-height: 960px;
+    margin: 24px auto;
+    overflow: hidden;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+  .rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+    min-height: 0;
+    padding: 24px 10px 16px;
+    background: var(--rail);
+    color: #d7e1dc;
+    user-select: none;
+  }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border-radius: 12px;
+    background: #ccebdd;
+    color: #173d30;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .06em;
+  }
+  nav { display: grid; gap: 8px; width: 100%; }
+  .nav-option {
+    position: relative;
+    display: grid;
+    place-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 58px;
+    padding: 8px 2px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: #93a69d;
+    font-size: 11px;
+    line-height: 1.2;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .nav-option:hover { background: #23332d; color: #eef5f1; }
+  .nav-option[aria-pressed="true"] { background: #2b4037; color: #ffffff; }
+  .nav-option[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    width: 3px;
+    height: 22px;
+    border-radius: 0 3px 3px 0;
+    background: #8bd3b3;
+  }
+  .nav-option:active { background: #324a40; }
+  .rail button:focus-visible { outline-color: #a9e2c8; outline-offset: -2px; }
+  .nav-icon { width: 21px; height: 21px; stroke-width: 1.7; }
+  .rail-settings { margin-top: auto; }
+  .list-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 26px 14px 14px;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+  }
+  #tasks-pane { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  #task-list {
+    flex: 1;
+    min-height: 0;
+    padding: 2px 4px 8px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-gutter: stable;
+  }
+  .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px; }
+  h1 { font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: -.025em; }
+  .date { margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 7px 13px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 550;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+  }
+  .btn:hover { background: var(--surface); border-color: #aebfb6; }
+  .btn:active { transform: translateY(1px); }
+  .primary, .primary:hover { color: #ffffff; background: var(--accent); border-color: var(--accent); }
+  .primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .primary:active { background: var(--accent-active); }
+  .add { width: 36px; height: 36px; min-height: 36px; padding: 0; flex: none; }
+  .add .icon { width: 17px; height: 17px; stroke-width: 2; }
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 22px 4px 16px;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .metric {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .metric + .metric { border-left: 1px solid var(--line); }
+  .metric output { order: -1; color: var(--ink); font-size: 20px; font-weight: 650; line-height: 1.1; }
+  .app-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: min(360px, 100%);
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--muted);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .app-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft); }
+  .app-search .icon { width: 16px; height: 16px; }
+  .app-search input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 13px;
+  }
+  .app-search input:focus-visible { outline: none; }
+  .app-search input::placeholder, .task-title::placeholder { color: var(--subtle); opacity: 1; }
+  .app-search.task-search { width: auto; margin: 0 4px 12px; }
+  input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    margin: 0 4px 10px;
+    padding: 3px;
+    border-radius: 9px;
+    background: #edf1ef;
+  }
+  .filter, .action {
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .filter {
+    min-width: 0;
+    min-height: 30px;
+    padding: 5px 6px;
+    border: 1px solid transparent;
+    font-size: 12px;
+  }
+  .filter:hover { color: var(--ink); background: #f7f9f8; }
+  .filter[aria-pressed="true"] { color: var(--accent-hover); background: var(--paper); border-color: #dbe4df; font-weight: 600; }
+  .action { min-height: 30px; padding: 5px 8px; }
+  .action:hover { background: var(--soft); color: var(--accent-hover); }
+  .items { display: grid; grid-auto-rows: max-content; align-content: start; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .list-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 68px;
+    padding-right: 7px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .list-item:hover { background: #f0f4f2; }
+  .list-item:has(.list-select[aria-pressed="true"]) { background: var(--soft); border-color: #d3e5dc; }
+  .list-item:has(.list-select[aria-pressed="true"])::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    width: 3px;
+    height: 26px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+  }
+  .list-select {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+    padding: 11px 8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+  }
+  .list-select:focus-visible { outline-offset: -1px; }
+  .item-text { min-width: 0; flex: 1; }
+  .item-title { display: block; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .item-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    border-radius: 9px;
+    background: #e5eee9;
+    color: #27634e;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+  }
+  .item-icon .icon { width: 17px; height: 17px; }
+  .item-icon.violet { background: #eeeaf5; color: #715d8d; }
+  .item-icon.sand { background: #f3ecdf; color: #886735; }
+  .item-icon.blue { background: #e7edf3; color: #526d87; }
+  .done .item-title { color: var(--muted); text-decoration: line-through; text-decoration-color: #a4aea9; }
+  .done .item-icon { background: #edf0ee; color: #7d8983; }
+  .secondary { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .late { color: var(--danger); }
+  .list-item input[type="checkbox"] {
+    display: grid;
+    place-content: center;
+    width: 17px;
+    height: 17px;
+    flex: none;
+    margin: 0 2px;
+    appearance: none;
+    border: 1.5px solid #a8b6af;
+    border-radius: 5px;
+    background: var(--paper);
+    cursor: pointer;
+  }
+  .list-item input[type="checkbox"]:hover { border-color: var(--accent); }
+  .list-item input[type="checkbox"]:checked { border-color: var(--accent); background: var(--accent); }
+  .list-item input[type="checkbox"]:checked::after { content: "✓"; color: #ffffff; font-size: 12px; font-weight: 700; line-height: 1; }
+  .list-item > .action { display: grid; place-items: center; width: 27px; padding: 0; }
+  .empty { padding: 24px 10px; color: var(--muted); line-height: 1.7; }
+  .detail-pane { min-width: 0; min-height: 0; overflow: auto; background: var(--paper); }
+  #task-view, #detail-body, .details-form { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+  .layout[data-current="tasks"] .detail-pane { display: flex; flex-direction: column; overflow: hidden; }
+  .detail-empty {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    flex: 1;
+    gap: 12px;
+    min-height: 360px;
+    padding: 48px 32px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .detail-empty .item-icon { width: 58px; height: 58px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--accent); }
+  .detail-empty .item-icon .icon { width: 25px; height: 25px; }
+  .detail-empty h2 { color: var(--ink); font-size: 20px; font-weight: 650; }
+  .detail-empty p { max-width: 300px; margin: -3px 0 10px; font-size: 13px; line-height: 1.7; }
+  .task-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex: none;
+    gap: 18px 24px;
+    margin: 0;
+    padding: 28px 32px 24px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--paper);
+  }
+  .task-meta h2 { grid-column: 1; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; }
+  .task-meta > label { display: block; grid-column: 1 / -1; min-width: 0; }
+  .task-meta input { width: 100%; min-width: 0; color: var(--ink); }
+  .task-meta .task-title {
+    height: 42px;
+    padding: 0 0 9px;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 25px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -.02em;
+  }
+  .task-meta .task-title:hover { border-bottom-color: var(--line); }
+  .task-meta .task-title:focus { border-bottom-color: var(--accent); }
+  .task-meta .task-title:focus-visible { outline: none; }
+  .task-times { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); grid-column: 1 / -1; gap: 16px; }
+  .task-times label { display: grid; gap: 7px; min-width: 0; color: var(--muted); font-size: 12px; }
+  .task-times input {
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--paper);
+    font-size: 12px;
+  }
+  .task-times input:hover { border-color: #aebfb6; }
+  .task-times input:focus { border-color: var(--accent); }
+  .task-times small { display: block; margin-top: -1px; color: var(--muted); }
+  .task-meta > .btn { grid-column: 2; grid-row: 1; align-self: start; justify-self: end; min-height: 30px; padding: 4px 9px; font-size: 12px; }
+  .task-draft { margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: #f4ead4; color: #856123; font-size: 10px; font-weight: 500; }
+  .rich-shell { display: flex; flex: 1; flex-direction: column; min-height: 0; background: var(--paper); }
+  .editor-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 54px;
+    padding: 9px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .rich-tools { display: flex; flex: 1; flex-wrap: wrap; gap: 3px; min-width: 0; }
+  .rich-tools .action { min-width: 31px; min-height: 32px; padding: 5px 8px; color: #45534d; font-size: 12px; }
+  .rich-tools .action:hover { background: var(--soft-strong); color: var(--accent-hover); }
+  .rich-tools .action:active { background: #d1e4da; }
+  .rich-tools .action:nth-child(2) { font-weight: 700; }
+  .rich-tools .action:nth-child(3) { font-style: italic; }
+  .rich-tools .action:nth-child(4) { text-decoration: underline; text-underline-offset: 3px; }
+  .editor-head > .btn { min-width: 72px; }
+  .rich-area {
+    flex: 1;
+    min-height: 240px;
+    padding: 32px clamp(28px, 4vw, 56px);
+    overflow: auto;
+    outline: 0;
+    background: var(--paper);
+    font-size: 15px;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+    caret-color: var(--accent);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  .rich-area:focus { background: #ffffff; }
+  .rich-area[data-empty="true"]::before { content: attr(data-placeholder); color: var(--subtle); pointer-events: none; }
+  .rich-area p, .rich-area h2, .rich-area h3, .rich-area blockquote, .rich-area ul, .rich-area ol { margin: 0 0 12px; }
+  .rich-area h2, .rich-area h3 { margin-top: 24px; font-size: 18px; font-weight: 650; line-height: 1.5; }
+  .rich-area ul, .rich-area ol { padding-left: 24px; }
+  .rich-area blockquote { padding: 4px 0 4px 14px; border-left: 3px solid #b9d6c8; color: var(--muted); }
+  .rich-area a { color: var(--accent); text-underline-offset: 3px; }
+  .editor-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 42px;
+    padding: 8px 24px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #task-save-status { display: inline-flex; align-items: center; gap: 7px; }
+  #task-save-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #a0aaa5; }
+  #task-save-status[data-state="saved"] { color: var(--accent); }
+  #task-save-status[data-state="saved"]::before { background: var(--accent); }
+  #task-save-status[data-state="error"] { color: var(--danger); }
+  #task-save-status[data-state="error"]::before { background: var(--danger); }
+  .editor-status kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); color: var(--muted); font: inherit; font-size: 11px; white-space: nowrap; }
+  .task-menu {
+    position: fixed;
+    z-index: 5;
+    width: 144px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--paper);
+    box-shadow: 0 8px 24px rgb(24 36 32 / 12%);
+  }
+  .task-menu button { width: 100%; color: var(--danger); text-align: left; }
+  .task-menu button:hover { background: #fbefed; color: #99382f; }
+  .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 80px minmax(0, 1fr); }
+  .workspace-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 120px;
+    padding: 30px 40px 26px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .workspace-head h1 { font-size: 28px; }
+  .workspace-head .secondary { margin-top: 7px; font-size: 13px; }
+  .workspace-body { width: 100%; max-width: 1200px; padding: 28px 40px 48px; }
+  .apps-header { display: grid; grid-template-columns: 1fr minmax(140px, 380px) 1fr; align-items: center; gap: 12px; padding: 32px clamp(14px, 3vw, 32px) 14px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .apps-header h1 { margin: 0; font-size: 15px; white-space: nowrap; }
+  .apps-header .app-search { width: 100%; min-width: 0; height: 34px; padding: 0 12px; border-radius: 20px; background: var(--surface); }
+  .apps-header #add-link { justify-self: end; min-height: 31px; padding: 4px 8px; gap: 4px; font-size: 12px; font-weight: 550; }
+  .apps-body { max-width: 1000px; margin: 0 auto; padding: 25px clamp(14px, 3vw, 36px); }
+  #app-count { margin: 0 0 12px; }
+  .app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 115px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+  .app-card { position: relative; min-width: 0; border-radius: 12px; }
+  .app-launch { display: flex; width: 100%; min-height: 120px; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border: 0; border-radius: inherit; background: transparent; color: var(--ink); text-decoration: none; }
+  .app-launch:hover, .app-card:focus-within { background: var(--surface); }
+  .app-launch strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .app-launch .secondary { margin: -5px 0 0; }
+  .app-logo { display: grid; place-items: center; width: 62px; height: 62px; overflow: hidden; border: 1px solid #27382d15; border-radius: 50%; font-size: 17px; }
+  .app-logo.has-logo { background: white; }
+  .app-logo img { width: 76%; height: 76%; object-fit: contain; }
+  .app-manage { position: absolute; top: 4px; right: 3px; padding: 3px; border-radius: 7px; }
+  .logo-fields { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .logo-fields .app-logo { width: 44px; height: 44px; }
+  .logo-fields .btn { min-height: 30px; }
+  #app-logo-status { min-height: 1.4em; }
+  #delete-app { margin-right: auto; color: #983c35; }
+  .settings-card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+  .backup-list .action { text-decoration: none; }
+  @media (max-width: 600px) {
+    .apps-header { grid-template-columns: 1fr 1fr; gap: 9px; }
+    .apps-header .app-search { grid-area: 2 / 1 / 3 / 3; justify-self: center; max-width: 380px; }
+    .apps-header #add-link { grid-area: 1 / 2; }
+  }
+  .app-grid > .empty { grid-column: 1 / -1; padding: 64px 24px; border: 1px dashed var(--line-strong); border-radius: 12px; background: var(--surface); text-align: center; }
+  select, .schedule-fields input { color: var(--ink); font: inherit; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .settings-stack { display: grid; gap: 16px; max-width: 1040px; }
+  .settings-card { padding: 24px; }
+  .settings-card h2 { margin-bottom: 5px; font-size: 16px; font-weight: 650; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; }
+  .settings-card .secondary { font-size: 13px; }
+  .schedule-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .schedule-fields label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+  .schedule-fields select, .schedule-fields input { min-height: 38px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); }
+  #backup-status { margin-top: 12px; }
+  .backup-list { margin: 16px 0 0; padding: 0; list-style: none; }
+  .backup-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .backup-list li span { flex: 1; min-width: 150px; }
+  .backup-list .empty { padding: 12px 0; }
+  .game-lobby { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+  .game-cover { display: grid; gap: 20px; min-width: 0; max-width: 420px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+  .game-cover-art { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 14px; border-radius: 9px; background: #eef2ef; }
+  .game-cover-art span { display: grid; place-items: center; min-height: 42px; border-radius: 7px; background: #dce7e1; color: #29473b; font-weight: 700; }
+  .game-cover-art span:nth-child(2n) { background: #e2e9f0; color: #3d566f; }
+  .game-cover-art span:nth-child(5) { background: #426d5d; color: #ffffff; }
+  .game-cover h2 { font-size: 18px; font-weight: 650; }
+  .game-cover .btn { justify-self: start; }
+  .game-panel { display: grid; grid-template-columns: minmax(0, 430px) minmax(170px, 210px); align-items: start; gap: 24px; max-width: 700px; }
+  .game-board {
+    --game-gap: clamp(4px, 1.4vw, 8px);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--game-gap);
+    padding: var(--game-gap);
+    border-radius: 12px;
+    background: #c8d5cf;
+    touch-action: none;
+    user-select: none;
+  }
+  .game-board:focus-visible { outline-offset: 4px; }
+  .game-tile { display: grid; place-items: center; min-width: 0; aspect-ratio: 1; border-radius: 8px; background: #e2e9e5; color: #243a31; font-size: clamp(14px, 3vw, 28px); font-weight: 700; }
+  .game-tile[data-tone="1"] { background: #f7f9f7; }
+  .game-tile[data-tone="2"] { background: #e2edd9; }
+  .game-tile[data-tone="3"] { background: #d2e9e5; }
+  .game-tile[data-tone="4"] { background: #d8e5f1; }
+  .game-tile[data-tone="5"] { background: #e4def0; }
+  .game-tile[data-tone="6"] { background: #efdfca; }
+  .game-tile[data-tone="7"] { background: #e7c99e; }
+  .game-tile[data-tone="8"] { background: #6689a2; color: #ffffff; }
+  .game-tile[data-tone="9"] { background: #6d729e; color: #ffffff; }
+  .game-tile[data-tone="10"] { background: #47766a; color: #ffffff; }
+  .game-tile[data-tone="11"] { background: #304b68; color: #ffffff; }
+  .game-board .long-tile { font-size: clamp(11px, 2.4vw, 20px); }
+  .game-side { display: grid; gap: 14px; }
+  .game-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .game-scores p { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font-size: 12px; }
+  .game-scores output { color: var(--ink); font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .game-actions, .game-directions { display: flex; flex-wrap: wrap; gap: 7px; }
+  .game-directions .btn { min-width: 38px; padding: 6px 9px; }
+  .game-status { padding: 10px 12px; border-radius: 8px; background: var(--soft); color: var(--accent-hover); font-weight: 600; }
+  dialog {
+    width: min(440px, calc(100% - 32px));
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 18px 50px rgb(20 35 29 / 18%);
+  }
+  dialog[open] { animation: dialog-in 150ms ease-out; }
+  dialog::backdrop { background: rgb(16 29 24 / 45%); }
+  dialog h2 { margin-bottom: 10px; font-size: 20px; font-weight: 650; letter-spacing: -.015em; }
+  dialog p { color: var(--muted); line-height: 1.7; }
+  dialog label { display: grid; gap: 7px; margin: 18px 0 0; color: #46544e; font-size: 13px; font-weight: 550; }
+  dialog input { width: 100%; min-width: 0; height: 40px; padding: 8px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 400; }
+  dialog input:hover { border-color: #aebfb6; }
+  dialog input:focus { border-color: var(--accent); }
+  .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; margin-top: 24px; }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 10;
+    max-width: min(440px, calc(100% - 40px));
+    padding: 11px 16px;
+    transform: translateX(-50%);
+    border: 1px solid #3b4a44;
+    border-radius: 9px;
+    background: #24332d;
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 1.5;
+    box-shadow: 0 8px 24px rgb(20 35 29 / 16%);
+    animation: toast-in 160ms ease-out;
+  }
+  html.desktop .layout { width: 100%; height: 100dvh; min-height: 0; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  html.desktop .task-meta, html.desktop .workspace-head { padding-top: 40px; }
+  .window-drag { position: fixed; top: 0; left: 0; right: 138px; z-index: 3; height: 28px; -webkit-app-region: drag; }
+  .window-controls { position: fixed; top: 0; right: 0; z-index: 4; display: flex; -webkit-app-region: no-drag; }
+  .window-controls button { display: grid; place-items: center; width: 46px; height: 32px; padding: 0; border: 0; background: transparent; color: #53615b; }
+  .window-controls button:hover { background: #edf2ef; color: var(--ink); }
+  .window-controls [data-window="close"]:hover { background: #c42b1c; color: #ffffff; }
+  .window-controls button:focus-visible { outline-offset: -3px; }
+  .window-controls span { font-size: 15px; line-height: 1; }
+  @keyframes dialog-in { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @media (hover: hover) {
+    .list-item > .action { opacity: 0; }
+    .list-item:hover > .action, .list-item:focus-within > .action, .list-item:has(.list-select[aria-pressed="true"]) > .action { opacity: 1; }
+  }
+  @media (min-width: 641px) { .rich-area { min-height: 0; } }
+  @media (max-width: 1050px) {
+    .layout { grid-template-columns: 72px 300px minmax(0, 1fr); }
+    .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 72px minmax(0, 1fr); }
+    .rail { padding-right: 8px; padding-left: 8px; }
+    .nav-option[aria-pressed="true"]::before { left: -8px; }
+    .task-meta { padding-right: 24px; padding-left: 24px; }
+    .task-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .editor-head { padding-right: 18px; padding-left: 18px; }
+    .rich-tools { gap: 1px; }
+    .rich-tools .action { padding-right: 6px; padding-left: 6px; }
+  }
+  @media (max-width: 850px) {
+    .layout { grid-template-columns: 64px 260px minmax(0, 1fr); width: calc(100% - 24px); height: calc(100dvh - 24px); margin: 12px auto; }
+    .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 64px minmax(0, 1fr); }
+    .rail { padding-right: 6px; padding-left: 6px; }
+    .nav-option[aria-pressed="true"]::before { left: -6px; }
+    .list-pane { padding-right: 9px; padding-left: 9px; }
+    .task-meta { gap: 16px; padding: 24px 20px 20px; }
+    .task-times { grid-template-columns: 1fr; gap: 12px; }
+    .rich-tools .action:nth-child(6), .rich-tools .action:nth-child(7) { display: none; }
+    .workspace-head { padding-right: 24px; padding-left: 24px; }
+    .workspace-body { padding-right: 24px; padding-left: 24px; }
+  }
+  @media (max-width: 640px) {
+    .layout, .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] {
+      grid-template-columns: 58px minmax(0, 1fr);
+      width: 100%;
+      height: auto;
+      min-height: 100dvh;
+      max-height: none;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+    .rail { grid-row: 1 / span 2; gap: 20px; padding: 16px 5px 12px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 10px; font-size: 11px; }
+    .nav-option { min-height: 52px; font-size: 10px; }
+    .nav-option[aria-pressed="true"]::before { left: -5px; }
+    .nav-icon { width: 19px; height: 19px; }
+    .list-pane { min-height: 420px; padding: 20px 9px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+    #task-list { max-height: 440px; }
+    .summary { margin-top: 18px; }
+    .detail-pane { grid-column: 2; overflow: visible; }
+    .layout[data-current="tasks"] .detail-pane { overflow: visible; }
+    .layout:not([data-current="tasks"]) .rail { grid-row: auto; }
+    .task-meta { padding: 24px 16px 20px; }
+    .task-meta .task-title { font-size: 22px; }
+    .task-times { grid-template-columns: 1fr; }
+    .editor-head { align-items: flex-start; flex-wrap: wrap; padding: 10px 12px; }
+    .rich-tools { order: 2; flex-basis: 100%; }
+    .editor-head > .btn { margin-left: auto; }
+    .rich-tools .action:nth-child(6), .rich-tools .action:nth-child(7) { display: inline-block; }
+    .rich-area { min-height: 300px; padding: 24px 18px; }
+    .editor-status { padding-right: 14px; padding-left: 14px; }
+    .workspace-head { align-items: flex-start; flex-wrap: wrap; min-height: 0; padding: 24px 16px 20px; }
+    .workspace-head h1 { font-size: 24px; }
+    .workspace-body { padding: 20px 14px 32px; }
+    .app-search { width: 100%; }
+    .settings-card { padding: 18px; }
+    .game-panel { grid-template-columns: minmax(0, 430px); }
+    html.desktop .layout { padding-top: 0; }
+    html.desktop .rail { padding-top: 40px; }
+    html.desktop .list-pane, html.desktop .workspace-head { padding-top: 40px; }
+    .window-drag { right: 120px; }
+    .window-controls button { width: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="icon-tasks" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 2.5 2.5L16.5 8"/></symbol>
+    <symbol id="icon-apps" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="icon-coffee" viewBox="0 0 24 24"><path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M17 10h1a3 3 0 0 1 0 6h-2M7 3v2m4-2v2"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h2m4 0h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="icon-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M14 3v5h5M9 13h6m-6 4h4"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></symbol>
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 20h14"/></symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M5 20h14"/></symbol>
+  </defs>
+</svg>
+<div class="window-drag" id="window-drag" aria-hidden="true" hidden></div>
+<div class="window-controls" id="window-controls" role="group" aria-label="窗口操作" hidden>
+  <button type="button" data-window="minimize" aria-label="最小化" title="最小化"><span aria-hidden="true">−</span></button>
+  <button type="button" data-window="maximize" aria-label="最大化" title="最大化"><span aria-hidden="true">□</span></button>
+  <button type="button" data-window="close" aria-label="关闭窗口" title="关闭窗口"><span aria-hidden="true">×</span></button>
+</div>
+<div class="layout">
+  <aside class="rail">
+    <div class="brand-mark" aria-label="牛马工作台">牛马</div>
+    <nav aria-label="工作台导航">
+      <button class="nav-option" data-view="tasks" aria-pressed="true" title="待办"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-tasks"/></svg>待办</button>
+      <button class="nav-option" data-view="links" aria-pressed="false" title="应用入口"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-apps"/></svg>应用入口</button>
+      <button class="nav-option" data-view="games" aria-pressed="false" title="小憩一下"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-coffee"/></svg>小憩一下</button>
+    </nav>
+    <button class="nav-option rail-settings" data-view="settings" aria-pressed="false" title="设置"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-settings"/></svg>设置</button>
+  </aside>
+  <section class="list-pane" aria-labelledby="list-title">
+    <header class="list-head">
+      <div><h1 id="list-title">待办</h1><p class="date" id="date"></p></div>
+      <button class="btn primary add" id="add-task" aria-label="新增待办" title="新增待办（Ctrl + N）"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button>
+    </header>
+    <div id="tasks-pane">
+      <div class="summary" aria-label="待办概览">
+        <span class="metric">待处理<output id="count-open">0</output></span>
+        <span class="metric">今日到期<output id="count-today">0</output></span>
+        <span class="metric">待提醒<output id="count-reminders">0</output></span>
+      </div>
+      <label class="app-search task-search"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input id="task-search" type="search" aria-label="搜索待办" placeholder="搜索待办" title="搜索待办（/）"></label>
+      <div class="filters" role="group" aria-label="筛选待办">
+        <button class="filter" data-filter="all" aria-pressed="true">全部</button>
+        <button class="filter" data-filter="open" aria-pressed="false">待处理</button>
+        <button class="filter" data-filter="today" aria-pressed="false">今日</button>
+        <button class="filter" data-filter="done" aria-pressed="false">已完成</button>
+      </div>
+      <ul class="items" id="task-list"></ul>
+    </div>
+  </section>
+  <main class="detail-pane">
+    <section id="task-view" aria-label="待办正文">
+      <section id="task-meta" class="task-meta" aria-label="待办信息" hidden></section>
+      <div id="detail-body"></div>
+    </section>
+
+    <section id="apps-view" hidden aria-labelledby="apps-title">
+      <header class="apps-header">
+        <h1 id="apps-title">应用入口</h1>
+        <label class="app-search"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input type="search" id="app-search" aria-label="搜索应用" placeholder="搜索应用"></label>
+        <button class="btn" id="add-link"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-plus"/></svg>添加应用</button>
+      </header>
+      <div class="workspace-body apps-body">
+        <p class="secondary" id="app-count" aria-live="polite"></p>
+        <ul class="app-grid" id="app-grid"></ul>
+      </div>
+    </section>
+    <section id="games-view" hidden aria-labelledby="games-title">
+      <header class="workspace-head">
+        <div><h1 id="games-title">小憩一下</h1><p class="secondary" id="games-subtitle">游戏大厅</p></div>
+        <button class="btn" id="back-to-lobby" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-left"/></svg>返回大厅</button>
+      </header>
+      <div class="workspace-body">
+        <div id="game-lobby" class="game-lobby">
+          <article class="game-cover">
+            <div class="game-cover-art" aria-hidden="true"><span>4</span><span>16</span><span>32</span><span>128</span><span>256</span><span>2048</span></div>
+            <div><h2>数字合并</h2><p class="secondary">五乘五棋盘。滑动合并相同数字，试着拼出 2048。</p></div>
+            <button class="btn primary" id="play-merge">开始游戏</button>
+          </article>
+        </div>
+        <div id="merge-game" class="game-panel" hidden>
+          <div id="merge-board" class="game-board" tabindex="0" role="group" aria-label="数字合并棋盘" aria-describedby="game-instructions"></div>
+          <div class="game-side">
+            <div class="game-scores"><p>得分<output id="merge-score">0</output></p><p>最高分<output id="merge-best">0</output></p></div>
+            <p id="game-instructions" class="secondary">方向键或滑动控制。每局可撤回一步。</p>
+            <div class="game-directions" role="group" aria-label="移动数字">
+              <button class="btn" data-move="left" aria-label="向左">←</button>
+              <button class="btn" data-move="up" aria-label="向上">↑</button>
+              <button class="btn" data-move="down" aria-label="向下">↓</button>
+              <button class="btn" data-move="right" aria-label="向右">→</button>
+            </div>
+            <div class="game-actions"><button class="btn" id="merge-undo">撤回</button><button class="btn" id="merge-restart">重开</button></div>
+            <p id="merge-status" class="game-status" role="status" hidden></p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="settings-view" hidden aria-labelledby="settings-title">
+      <header class="workspace-head"><div><h1 id="settings-title">设置</h1><p class="secondary">数据保存在本机，备份与恢复都由你掌控。</p></div></header>
+      <div class="workspace-body settings-stack">
+        <section class="settings-card setting-row" aria-labelledby="export-title">
+          <div><h2 id="export-title">导出数据</h2><p class="secondary">将待办详情、提醒及应用入口导出为 JSON 文件。</p></div>
+          <button class="btn" id="export-data"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download"/></svg>导出 JSON</button>
+        </section>
+        <section class="settings-card" aria-labelledby="schedule-title">
+          <div class="setting-row">
+            <div><h2 id="schedule-title">定时备份</h2><p class="secondary" id="schedule-note">页面运行时按本机时间备份，保留最近 5 份。</p></div>
+            <button class="btn" id="backup-now">立即备份</button>
+          </div>
+          <form id="backup-form" class="schedule-fields">
+            <label>频率<select id="backup-frequency"><option value="off">关闭</option><option value="daily">每天</option><option value="weekly">每周</option></select></label>
+            <label id="backup-day-field" hidden>星期<select id="backup-day"><option value="1">星期一</option><option value="2">星期二</option><option value="3">星期三</option><option value="4">星期四</option><option value="5">星期五</option><option value="6">星期六</option><option value="0">星期日</option></select></label>
+            <label id="backup-time-field" hidden>时间<input type="time" id="backup-time" value="18:00"></label>
+            <button class="btn primary" type="submit">保存计划</button>
+          </form>
+          <p class="secondary" id="backup-status" aria-live="polite"></p>
+        </section>
+        <section class="settings-card" aria-labelledby="restore-title">
+          <div class="setting-row">
+            <div><h2 id="restore-title">恢复数据</h2><p class="secondary">选择本地备份，或从 JSON 文件恢复。</p></div>
+            <button class="btn" id="import-data"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-upload"/></svg>从文件恢复</button>
+          </div>
+          <ul class="backup-list" id="backup-list"></ul>
+        </section>
+      </div>
+    </section>
+    <input type="file" id="backup-file" accept=".json,application/json" hidden>
+  </main>
+</div>
+<dialog id="editor"><form id="editor-form">
+  <h2 id="editor-title"></h2>
+  <label>应用名称<input id="item-name" required maxlength="100"></label>
+  <label>应用地址<input id="url" type="url" placeholder="https://..." maxlength="2048" required></label>
+  <div class="logo-fields">
+    <span id="app-logo-preview" aria-hidden="true"></span>
+    <button class="btn" type="button" id="choose-app-logo">上传 Logo</button>
+    <button class="action" type="button" id="remove-app-logo" hidden>移除 Logo</button>
+    <input id="app-logo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  </div>
+  <p id="app-logo-status" class="secondary" role="status">支持 PNG、JPEG、WebP</p>
+  <div class="dialog-actions"><button class="action" type="button" id="delete-app" hidden>删除应用</button><button class="btn" type="button" id="cancel-edit">取消</button><button class="btn primary" type="submit" id="save-app">保存</button></div>
+</form></dialog>
+<dialog id="link-dialog"><form id="detail-link-form">
+  <h2>插入链接</h2>
+  <label>链接地址<input type="url" id="detail-link-url" placeholder="https://..." maxlength="2048" required></label>
+  <div class="dialog-actions"><button type="button" class="btn" id="cancel-detail-link">取消</button><button class="btn primary" type="submit">插入</button></div>
+</form></dialog>
+<div class="task-menu" id="task-menu" hidden><button type="button" class="action" id="task-menu-delete">删除待办</button></div>
+<dialog id="notice"><form method="dialog">
+  <h2 id="notice-title">待办提醒</h2><p id="notice-content"></p>
+  <div class="dialog-actions"><button class="btn primary" autofocus>知道了</button></div>
+</form></dialog>
+<dialog id="confirm-change"><form method="dialog">
+  <h2 id="confirm-title"></h2><p id="confirm-content"></p>
+  <div class="dialog-actions"><button class="btn" value="cancel" autofocus>取消</button><button class="btn primary" value="apply" id="confirm-action">确认</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+  const byId = id => document.getElementById(id);
+  const desktop = window.aitDesktop;
+  const storageKey = 'ait-workbench-preview-v1';
+  const dateDisplay = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long' });
+  const timeDisplay = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const weekdayDisplay = new Intl.DateTimeFormat('zh-CN', { weekday: 'long' });
+  const pad = value => String(value).padStart(2, '0');
+  const dateKey = date => [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-');
+  const newId = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  let filter = 'all';
+  let editing = null;
+  let pendingChange = null;
+  let toastTimer;
+  let storageAvailable = true;
+
+  function sampleData() {
+    const now = new Date();
+    const today = dateKey(now);
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    return {
+      version: 1,
+      tasks: [
+        { id: 'sample-task-1', name: '确认本周应用发布排期', details: '与各应用负责人确认发布时间、影响范围和回滚联系人。\n汇总后同步给值班同事。', due: today + 'T18:00', remind: '', done: false, fired: null },
+        { id: 'sample-task-2', name: '整理月度系统巡检记录', due: dateKey(tomorrow) + 'T17:30', remind: dateKey(tomorrow) + 'T09:00', done: false, fired: null },
+        { id: 'sample-task-3', name: '更新事业部系统联系人清单', due: '', remind: '', done: true, fired: null }
+      ],
+      links: [
+        { id: 'sample-link-1', name: 'OA 办公', url: '' },
+        { id: 'sample-link-2', name: 'IT 服务台', url: '' },
+        { id: 'sample-link-3', name: '项目管理', url: '' }
+      ]
+    };
+  }
+
+  function safeUrl(value) {
+    if (typeof value !== 'string' || !/^https?:\/\//i.test(value) || value.length > 2048) return false;
+    try { const url = new URL(value); return Boolean(url.hostname && !url.username && !url.password); }
+    catch { return false; }
+  }
+
+  function validDate(value) {
+    if (value === '') return true;
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && dateKey(date) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes()) === value;
+  }
+
+  function validate(data) {
+    if (!data || data.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.links)) return false;
+    const validItem = item => item && typeof item.id === 'string' && item.id.length > 0 && typeof item.name === 'string' && item.name.trim() && item.name.length <= 100;
+    const unique = list => new Set(list.map(item => item.id)).size === list.length;
+    return data.tasks.every(item => validItem(item) && validDate(item.due) && validDate(item.remind)
+      && (item.details === undefined || (typeof item.details === 'string' && item.details.length <= 4000))
+      && (item.detailsHtml === undefined || (typeof item.detailsHtml === 'string' && item.detailsHtml.length <= 48000))
+      && typeof item.done === 'boolean' && (item.fired === null || item.fired === item.remind))
+      && data.links.every(item => validItem(item) && (item.url === '' || safeUrl(item.url)) && validAppLogo(item.logo))
+      && unique(data.tasks) && unique(data.links);
+  }
+
+  function restore() {
+    try {
+      if (desktop) return desktopValue(desktop.readData());
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (validate(data)) return data;
+      }
+      return sampleData();
+    } catch {
+      storageAvailable = false;
+      return desktop ? { version: 1, tasks: [], links: [] } : sampleData();
+    }
+  }
+
+  let data = restore();
+
+  function showToast(message) {
+    const toast = byId('toast');
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
+  }
+
+  function desktopValue(result) {
+    if (!result.ok) throw new Error(result.message);
+    return result.value;
+  }
+
+  function storeData(next, restored = false) {
+    try {
+      if (desktop) {
+        desktopValue(desktop.writeData(next, restored));
+        return true;
+      }
+      localStorage.setItem(storageKey, JSON.stringify(next));
+      return true;
+    } catch (error) {
+      showToast(desktop ? '保存失败：' + error.message : '浏览器本地存储不可用，请导出数据保存当前记录。');
+      return false;
+    }
+  }
+
+  function persist(message) {
+    if (storeData(data) && message) showToast(message);
+  }
+
+  function create(tag, className, content) {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (content !== undefined) el.textContent = content;
+    return el;
+  }
+
+  function remove(kind, item) {
+    ask('删除' + (kind === 'tasks' ? '待办' : '应用入口'), '将删除「' + item.name + '」。', '删除', () => {
+      const next = { ...data, [kind]: data[kind].filter(entry => entry.id !== item.id) };
+      if (!storeData(next)) return;
+      data = next;
+      if (kind === 'tasks') drafts.delete(item.id);
+      showToast('已删除');
+      render();
+      if (kind === 'tasks') (document.querySelector('.list-select[aria-pressed="true"]') ?? byId('add-task')).focus();
+    });
+  }
+
+
+  const drafts = new Map();
+  let selectedTask = null;
+  let newTask = null;
+  let menuItem = null;
+  let menuTrigger = null;
+  let insertDetailLink = null;
+  let view = 'tasks';
+
+  function uiIcon(name, className = '') {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', ('icon ' + className).trim());
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#icon-' + name);
+    svg.append(use);
+    return svg;
+  }
+
+  function icon(item, kind, index) {
+    const task = kind === 'tasks';
+    const color = task ? (item.done ? 'blue' : item.remind ? 'violet' : '') : ['', 'violet', 'sand', 'blue'][index % 4];
+    const mark = create('span', 'item-icon ' + color);
+    if (task) mark.append(uiIcon(item.done ? 'check' : item.remind ? 'clock' : 'tasks'));
+    else mark.textContent = Array.from(item.name).slice(0, 2).join('').toUpperCase();
+    mark.setAttribute('aria-hidden', 'true');
+    return mark;
+  }
+
+  function shortcut(item, className, label) {
+    const link = create('a', className, label);
+    link.href = item.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', '打开' + item.name);
+    return link;
+  }
+
+  function taskState(item) {
+    if (item.done) return '已完成';
+    if (item.due && new Date(item.due) < new Date()) return '已逾期';
+    return '待处理';
+  }
+
+  function toggleTask(item) {
+    item.done = !item.done;
+    if (storeData(data)) showToast(item.done ? '已完成' : '已重新打开');
+    else item.done = !item.done;
+    render();
+  }
+
+
+  function listRow(item, index) {
+    const row = create('li', 'list-item' + (item.done ? ' done' : ''));
+    row.dataset.id = item.id;
+    const pick = create('button', 'list-select');
+    pick.setAttribute('aria-pressed', String(selectedTask === item.id));
+    pick.addEventListener('click', () => {
+      if (selectedTask === item.id) return;
+      selectedTask = item.id;
+      render();
+      document.querySelector('.list-select[aria-pressed="true"]')?.focus();
+    });
+    const more = detailButton('', 'action', () => openTaskMenu(item, more));
+    more.append(uiIcon('more'));
+    more.title = '更多操作';
+    more.setAttribute('aria-label', item.name + '的更多操作');
+    row.addEventListener('contextmenu', event => {
+      event.preventDefault();
+      openTaskMenu(item, pick, event.clientX, event.clientY);
+    });
+    const details = create('span', 'item-text');
+    const state = taskState(item);
+    const subtitle = item.due && !item.done ? state + ' · ' + timeDisplay.format(new Date(item.due)) : state;
+    const caption = create('span', 'secondary' + (state === '已逾期' ? ' late' : ''), subtitle);
+    const draftMark = create('span', 'task-draft', '未保存');
+    draftMark.hidden = !drafts.has(item.id);
+    caption.append(draftMark);
+    details.append(create('span', 'item-title', item.name), caption);
+    pick.append(icon(item, 'tasks', index), details);
+    const checkbox = create('input', '');
+    checkbox.type = 'checkbox';
+    checkbox.checked = item.done;
+    checkbox.setAttribute('aria-label', (item.done ? '重新打开' : '完成') + item.name);
+    checkbox.addEventListener('change', () => {
+      toggleTask(item);
+      const next = byId('task-list').querySelector('[data-id="' + CSS.escape(item.id) + '"] input');
+      (next ?? document.querySelector('.filter[aria-pressed="true"]')).focus();
+    });
+    row.append(pick, checkbox, more);
+    return row;
+  }
+
+  function openTaskMenu(item, trigger, x, y) {
+    menuItem = item;
+    menuTrigger = trigger;
+    const rect = trigger.getBoundingClientRect();
+    const menu = byId('task-menu');
+    menu.hidden = false;
+    menu.style.left = Math.max(4, Math.min(x || rect.left, innerWidth - menu.offsetWidth - 4)) + 'px';
+    menu.style.top = Math.max(4, Math.min(y || rect.bottom, innerHeight - menu.offsetHeight - 4)) + 'px';
+    byId('task-menu-delete').focus();
+  }
+
+  function closeTaskMenu(restoreFocus = false) {
+    byId('task-menu').hidden = true;
+    if (restoreFocus) menuTrigger?.focus();
+    menuItem = null;
+    menuTrigger = null;
+  }
+
+  function detailButton(label, className, handler) {
+    const button = create('button', className, label);
+    button.addEventListener('click', handler);
+    return button;
+  }
+
+
+
+  const richTags = new Set(['A', 'B', 'BLOCKQUOTE', 'BR', 'DIV', 'EM', 'H2', 'H3', 'I', 'LI', 'OL', 'P', 'S', 'STRIKE', 'STRONG', 'U', 'UL']);
+  const discardedTags = new Set(['EMBED', 'IFRAME', 'IMG', 'MATH', 'OBJECT', 'SCRIPT', 'STYLE', 'SVG', 'TEMPLATE']);
+
+  function cleanRichHtml(html) {
+    const source = document.createElement('template');
+    source.innerHTML = html.slice(0, 96000);
+    const result = document.createElement('div');
+    function copyChildren(from, to, depth = 0) {
+      if (depth > 40) return;
+      for (const child of from.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) {
+          to.append(document.createTextNode(child.textContent));
+          continue;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE || child.namespaceURI !== 'http://www.w3.org/1999/xhtml' || discardedTags.has(child.tagName)) continue;
+        const href = child.tagName === 'A' ? child.getAttribute('href') : null;
+        if (!richTags.has(child.tagName) || (child.tagName === 'A' && !safeUrl(href))) {
+          copyChildren(child, to, depth + 1);
+          continue;
+        }
+        const element = document.createElement(child.tagName);
+        if (href) {
+          element.href = href;
+          element.target = '_blank';
+          element.rel = 'noopener noreferrer';
+        }
+        copyChildren(child, element, depth + 1);
+        to.append(element);
+      }
+    }
+    copyChildren(source.content, result);
+    return result.innerHTML;
+  }
+
+  function taskValues(item) {
+    const plain = item.details ?? '';
+    const text = document.createElement('div');
+    plain.split('\n').forEach((line, index) => {
+      if (index) text.append(document.createElement('br'));
+      text.append(document.createTextNode(line));
+    });
+    return {
+      name: item.name,
+      due: item.due,
+      remind: item.remind,
+      html: item.detailsHtml ? cleanRichHtml(item.detailsHtml) : text.innerHTML
+    };
+  }
+
+  function richEditor(html, update) {
+    const shell = create('div', 'rich-shell');
+    const toolbar = create('div', 'rich-tools');
+    toolbar.setAttribute('role', 'group');
+    toolbar.setAttribute('aria-label', '正文格式');
+    const editor = create('div', 'rich-area');
+    editor.id = 'task-details';
+    editor.contentEditable = 'true';
+    editor.setAttribute('role', 'textbox');
+    editor.setAttribute('aria-multiline', 'true');
+    editor.setAttribute('aria-label', '待办正文');
+    editor.dataset.placeholder = '记录处理步骤、进展或相关链接…';
+    editor.innerHTML = html;
+    const syncPlaceholder = () => { editor.dataset.empty = String(!editor.innerText.trim()); };
+    syncPlaceholder();
+    let lastRange = null;
+
+    function remember() {
+      const selection = window.getSelection();
+      if (selection.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+        lastRange = selection.getRangeAt(0).cloneRange();
+      }
+    }
+
+    function restoreCaret() {
+      editor.focus();
+      const selection = window.getSelection();
+      const range = lastRange && editor.contains(lastRange.commonAncestorContainer) ? lastRange : document.createRange();
+      if (range !== lastRange) {
+        range.selectNodeContents(editor);
+        range.collapse(false);
+      }
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    function format(command, value = null) {
+      restoreCaret();
+      document.execCommand(command, false, value);
+      remember();
+      syncPlaceholder();
+      update();
+    }
+
+    const buttons = [
+      ['小标题', '小标题', 'formatBlock', 'h3'],
+      ['B', '加粗', 'bold'],
+      ['I', '斜体', 'italic'],
+      ['U', '下划线', 'underline'],
+      ['• 列表', '无序列表', 'insertUnorderedList'],
+      ['1. 列表', '有序列表', 'insertOrderedList'],
+      ['引用', '引用段落', 'formatBlock', 'blockquote']
+    ];
+    for (const [label, description, command, value] of buttons) {
+      const button = detailButton(label, 'action', () => format(command, value));
+      button.type = 'button';
+      button.title = description;
+      button.setAttribute('aria-label', description);
+      toolbar.append(button);
+    }
+    const link = detailButton('链接', 'action', () => {
+      remember();
+      insertDetailLink = url => {
+        restoreCaret();
+        if (!window.getSelection().isCollapsed) format('createLink', url);
+        else {
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          anchor.textContent = url;
+          format('insertHTML', anchor.outerHTML);
+        }
+      };
+      const field = byId('detail-link-url');
+      field.value = '';
+      field.setCustomValidity('');
+      byId('link-dialog').showModal();
+      field.focus();
+    });
+    link.type = 'button';
+    toolbar.append(link);
+    toolbar.addEventListener('mousedown', event => {
+      if (event.target.closest('button')) event.preventDefault();
+    });
+    for (const event of ['keyup', 'mouseup', 'blur']) editor.addEventListener(event, remember);
+    editor.addEventListener('input', () => {
+      remember();
+      syncPlaceholder();
+      update();
+    });
+    editor.addEventListener('paste', event => {
+      event.preventDefault();
+      if (!event.clipboardData) return;
+      const rich = event.clipboardData.getData('text/html');
+      const plain = event.clipboardData.getData('text/plain');
+      const cleaned = rich ? cleanRichHtml(rich) : '';
+      if (cleaned) document.execCommand('insertHTML', false, cleaned);
+      else document.execCommand('insertText', false, plain.slice(0, 4000));
+      syncPlaceholder();
+      update();
+    });
+    editor.addEventListener('drop', event => event.preventDefault());
+    editor.addEventListener('click', event => {
+      const anchor = event.target.closest('a');
+      if (!anchor) return;
+      event.preventDefault();
+      if ((event.ctrlKey || event.metaKey) && safeUrl(anchor.href)) window.open(anchor.href, '_blank', 'noopener');
+    });
+    const head = create('div', 'editor-head');
+    head.append(toolbar);
+    shell.append(head, editor);
+    return { shell, editor, head };
+  }
+
+
+  function setEditorStatus(status, message, state = '') {
+    status.textContent = message;
+    status.dataset.state = state;
+  }
+
+  function createTaskEditor(item) {
+    const isNew = item === newTask;
+    let baseline = taskValues(item);
+    const draft = drafts.get(item.id) ?? baseline;
+    const metadata = document.createDocumentFragment();
+    const form = create('form', 'details-form');
+    form.id = 'task-editor';
+    form.noValidate = true;
+    const titleLabel = create('label');
+    const title = create('input', 'task-title');
+    title.id = 'task-title';
+    title.value = draft.name;
+    title.setAttribute('aria-label', '待办标题');
+    titleLabel.append(create('span', 'sr-only', '待办标题'));
+    title.placeholder = '输入标题';
+    title.required = true;
+    title.maxLength = 100;
+    titleLabel.append(title);
+    const times = create('div', 'task-times');
+    function timeField(label, value, id) {
+      const group = create('label', '', label);
+      const input = create('input', '');
+      input.id = id;
+      input.type = 'datetime-local';
+      input.value = value;
+      group.append(input);
+      if (id === 'task-remind' && item.remind && item.fired === item.remind) group.append(create('small', '', '已提醒'));
+      times.append(group);
+      return input;
+    }
+    const due = timeField('截止时间', draft.due, 'task-due');
+    const remind = timeField('提醒时间', draft.remind, 'task-remind');
+    metadata.append(create('h2', '', isNew ? '新增待办' : '待办详情'), titleLabel, times);
+    for (const field of [title, due, remind]) field.setAttribute('form', form.id);
+
+    const status = create('span', '');
+    status.id = 'task-save-status';
+    status.setAttribute('role', 'status');
+    const save = create('button', 'btn primary', '保存');
+    save.type = 'submit';
+    save.setAttribute('aria-keyshortcuts', 'Control+s Meta+s');
+    const footer = create('footer', 'editor-status');
+    const shortcut = navigator.platform.startsWith('Mac') ? '⌘ S' : 'Ctrl + S';
+    save.title = '保存（' + shortcut + '）';
+    footer.append(status, create('kbd', '', shortcut + ' 保存'));
+    const values = () => ({
+      name: title.value, due: due.value, remind: remind.value,
+      html: editor.innerText.trim() ? cleanRichHtml(editor.innerHTML) : ''
+    });
+
+    function update() {
+      const current = values();
+      const changed = Object.keys(current).some(key => current[key] !== baseline[key]);
+      if (changed) drafts.set(item.id, current);
+      else drafts.delete(item.id);
+      const mark = byId('task-list').querySelector('[data-id="' + CSS.escape(item.id) + '"] .task-draft');
+      if (mark) mark.hidden = !changed;
+      setEditorStatus(status, changed ? '有未保存的修改' : isNew ? '尚未保存' : '已保存', changed || isNew ? '' : 'saved');
+    }
+
+    const { shell, editor, head } = richEditor(draft.html, update);
+    head.append(save);
+    for (const field of [title, due, remind]) {
+      field.addEventListener('input', () => {
+        field.setCustomValidity('');
+        update();
+      });
+    }
+
+    function validationError(field, message) {
+      setEditorStatus(status, message, 'error');
+      field.setCustomValidity(message);
+      field.reportValidity();
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const current = values();
+      const name = current.name.trim();
+      if (!name) {
+        validationError(title, '请输入左侧的待办标题。');
+        return;
+      }
+      for (const field of [due, remind]) {
+        if (field.validity.badInput || !validDate(field.value)) {
+          validationError(field, '请输入有效的本地日期和时间。');
+          return;
+        }
+      }
+      const plain = editor.innerText.trim();
+      if (plain.length > 4000 || current.html.length > 48000) {
+        setEditorStatus(status, '正文最多支持 4000 字，请精简内容后保存。', 'error');
+        return;
+      }
+      if (!isNew && Object.keys(current).every(key => current[key] === baseline[key])) {
+        setEditorStatus(status, '已保存', 'saved');
+        return;
+      }
+
+      const saved = {
+        ...item, name, details: plain, detailsHtml: current.html, due: current.due,
+        remind: current.remind, fired: item.remind === current.remind ? item.fired : null
+      };
+      const tasks = isNew ? [saved, ...data.tasks] : data.tasks.map(task => task.id === item.id ? saved : task);
+      const next = { ...data, tasks };
+      if (!storeData(next)) {
+        setEditorStatus(status, '保存失败，当前修改已保留，请重试。', 'error');
+        return;
+      }
+
+      data = next;
+      drafts.delete(item.id);
+      selectedTask = item.id;
+      if (isNew) {
+        newTask = null;
+        byId('task-search').value = '';
+        selectFilter('all');
+        render();
+        byId('task-details')?.focus();
+        setEditorStatus(byId('task-save-status'), '已保存', 'saved');
+      } else {
+        item = saved;
+        title.value = name;
+        baseline = { ...current, name };
+        const visible = renderTaskList(true);
+        if (!visible.some(task => task.id === selectedTask)) {
+          byId('task-search').value = '';
+          selectFilter('all');
+          renderTaskList();
+        }
+        setEditorStatus(status, '已保存', 'saved');
+      }
+      checkReminders();
+    });
+
+    if (isNew) {
+      const cancel = detailButton('取消新增', 'btn', () => {
+        drafts.delete(item.id);
+        newTask = null;
+        render();
+        byId('add-task').focus();
+      });
+      cancel.type = 'button';
+      metadata.append(cancel);
+    }
+    form.append(shell, footer);
+    setEditorStatus(status, drafts.has(item.id) ? '有未保存的修改' : isNew ? '尚未保存' : '已保存',
+      drafts.has(item.id) || isNew ? '' : 'saved');
+    return { form, metadata };
+  }
+
+  function validAppLogo(value) {
+    return value === undefined || value === '' || (typeof value === 'string' && value.length <= 32000
+      && /^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(value));
+  }
+
+  function appBadge(item, index) {
+    const badge = icon(item, 'links', index);
+    badge.classList.add('app-logo');
+    if (item.logo && validAppLogo(item.logo)) {
+      const image = create('img', '');
+      image.alt = '';
+      image.addEventListener('load', () => {
+        badge.classList.add('has-logo');
+        badge.replaceChildren(image);
+      }, { once: true });
+      image.src = item.logo;
+    }
+    return badge;
+  }
+
+  function applicationCard(item, index) {
+    const card = create('li', 'app-card');
+    const launch = item.url ? shortcut(item, 'app-launch', '')
+      : detailButton('', 'app-launch', () => editLink(item));
+    launch.title = item.url || '配置 ' + item.name;
+    launch.append(appBadge(item, index), create('strong', '', item.name));
+    if (!item.url) launch.append(create('span', 'secondary', '待配置'));
+    const edit = detailButton('', 'action app-manage', () => editLink(item));
+    edit.append(uiIcon('more', 'icon-sm'));
+    edit.setAttribute('aria-label', '编辑 ' + item.name);
+    edit.title = '编辑应用';
+    card.append(launch, edit);
+    return card;
+  }
+
+  function renderApps() {
+    const query = byId('app-search').value.trim().toLowerCase();
+    const cards = data.links.flatMap((item, index) => {
+      const matches = item.name.toLowerCase().includes(query) || item.url.toLowerCase().includes(query);
+      return matches ? [applicationCard(item, index)] : [];
+    });
+    byId('app-count').textContent = query ? cards.length + ' 个匹配结果' : data.links.length + ' 个应用';
+    byId('app-grid').replaceChildren(...(cards.length ? cards : [create('li', 'empty', query ? '未找到匹配的应用。' : '点击「添加应用」保存第一个快捷入口。')]));
+  }
+
+
+  const gameKey = 'niuma-number-merge-v1';
+  const gameWidth = 5;
+  const gameSize = gameWidth ** 2;
+  const gameGoal = 2048;
+  const directions = { ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down' };
+  let gameOpen = false;
+  let game = loadGame();
+  let swipe = null;
+
+  function validBoard(board) {
+    return Array.isArray(board) && board.length === gameSize && board.every(value =>
+      value === 0 || (Number.isSafeInteger(value) && value >= 2 && Number.isInteger(Math.log2(value))));
+  }
+
+  function validRound(round) {
+    return round && validBoard(round.board) && Number.isSafeInteger(round.score) && round.score >= 0;
+  }
+
+  function loadGame() {
+    const empty = { best: 0, round: null };
+    try {
+      const saved = JSON.parse(localStorage.getItem(gameKey));
+      if (!saved || !Number.isSafeInteger(saved.best) || saved.best < 0) return empty;
+      if (!validRound(saved.round)) return { best: saved.best, round: null };
+      const { board, score, usedUndo, previous } = saved.round;
+      return {
+        best: Math.max(saved.best, score),
+        round: { board, score, usedUndo: Boolean(usedUndo), previous: validRound(previous) ? { board: previous.board, score: previous.score } : null }
+      };
+    } catch {
+      return empty;
+    }
+  }
+
+  function saveGame() {
+    try {
+      localStorage.setItem(gameKey, JSON.stringify(game));
+    } catch {
+      // A round remains playable if the browser cannot persist local data.
+    }
+  }
+
+  function addTile(board) {
+    const empty = board.flatMap((value, index) => value ? [] : [index]);
+    if (!empty.length) return;
+    const chance = Math.random();
+    board[empty[Math.floor(Math.random() * empty.length)]] = chance < 0.85 ? 2 : chance < 0.98 ? 4 : 8;
+  }
+
+  function startRound() {
+    const board = Array(gameSize).fill(0);
+    addTile(board);
+    addTile(board);
+    game.round = { board, score: 0, usedUndo: false, previous: null };
+    saveGame();
+    renderGame();
+  }
+
+  function mergeBoard(board, direction) {
+    const next = board.slice();
+    let points = 0;
+    const vertical = direction === 'up' || direction === 'down';
+    const reverse = direction === 'right' || direction === 'down';
+    for (let line = 0; line < gameWidth; line++) {
+      const positions = Array.from({ length: gameWidth }, (_, index) => {
+        const offset = reverse ? gameWidth - 1 - index : index;
+        return vertical ? offset * gameWidth + line : line * gameWidth + offset;
+      });
+      const tiles = positions.map(index => board[index]).filter(Boolean);
+      const packed = [];
+      for (let index = 0; index < tiles.length; index++) {
+        if (tiles[index] === tiles[index + 1]) {
+          const combined = tiles[index] * 2;
+          points += combined;
+          packed.push(combined);
+          index++;
+        } else {
+          packed.push(tiles[index]);
+        }
+      }
+      positions.forEach((position, index) => { next[position] = packed[index] ?? 0; });
+    }
+    return { board: next, points, changed: next.some((value, index) => value !== board[index]) };
+  }
+
+  function canMove(board) {
+    if (board.includes(0)) return true;
+    return board.some((value, index) =>
+      ((index + 1) % gameWidth !== 0 && value === board[index + 1]) || value === board[index + gameWidth]);
+  }
+
+  function moveGame(direction) {
+    const round = game.round;
+    if (!round || !gameOpen || view !== 'games') return;
+    const move = mergeBoard(round.board, direction);
+    if (!move.changed) return;
+    if (!round.usedUndo) round.previous = { board: round.board, score: round.score };
+    addTile(move.board);
+    round.board = move.board;
+    round.score += move.points;
+    game.best = Math.max(game.best, round.score);
+    saveGame();
+    renderGame();
+  }
+
+  function undoGame() {
+    const round = game.round;
+    if (!round?.previous || round.usedUndo) return;
+    round.board = round.previous.board;
+    round.score = round.previous.score;
+    round.previous = null;
+    round.usedUndo = true;
+    saveGame();
+    renderGame();
+    byId('merge-board').focus();
+  }
+
+  function renderGame() {
+    byId('game-lobby').hidden = gameOpen;
+    byId('merge-game').hidden = !gameOpen;
+    byId('back-to-lobby').hidden = !gameOpen;
+    byId('games-title').textContent = gameOpen ? '数字合并' : '小憩一下';
+    byId('games-subtitle').textContent = gameOpen ? '冲击 2048' : '游戏大厅';
+    byId('play-merge').textContent = game.round ? '继续游戏' : '开始游戏';
+    if (!gameOpen || !game.round) return;
+    const { board, score, usedUndo, previous } = game.round;
+    const tiles = board.map(value => {
+      const tile = create('span', 'game-tile' + (value >= 10000 ? ' long-tile' : ''), value ? String(value) : '');
+      tile.dataset.tone = value ? String(Math.min(11, Math.log2(value))) : '0';
+      return tile;
+    });
+    byId('merge-board').replaceChildren(...tiles);
+    byId('merge-score').textContent = score;
+    byId('merge-best').textContent = game.best;
+    byId('merge-undo').disabled = usedUndo || !previous;
+    const status = byId('merge-status');
+    const reached = board.some(value => value >= gameGoal);
+    const movable = canMove(board);
+    status.textContent = !movable ? '棋盘已满，无法继续合并。' : reached ? '达成 2048！还可以继续合并。' : '';
+    status.hidden = !status.textContent;
+  }
+
+  byId('play-merge').addEventListener('click', () => {
+    gameOpen = true;
+    if (!game.round) startRound();
+    else renderGame();
+    byId('merge-board').focus();
+  });
+  byId('back-to-lobby').addEventListener('click', () => {
+    gameOpen = false;
+    renderGame();
+    byId('play-merge').focus();
+  });
+  byId('merge-undo').addEventListener('click', undoGame);
+  byId('merge-restart').addEventListener('click', () => ask('重开游戏', '当前棋局将结束，最高分会保留。', '重开', () => {
+    startRound();
+    byId('merge-board').focus();
+  }));
+  document.querySelectorAll('[data-move]').forEach(button => button.addEventListener('click', () => moveGame(button.dataset.move)));
+  document.addEventListener('keydown', event => {
+    const direction = directions[event.key];
+    if (!direction || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey
+      || view !== 'games' || !gameOpen || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    moveGame(direction);
+  });
+  byId('merge-board').addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    swipe = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  });
+  byId('merge-board').addEventListener('pointercancel', () => { swipe = null; });
+  byId('merge-board').addEventListener('pointerup', event => {
+    if (!swipe || swipe.id !== event.pointerId) return;
+    const x = event.clientX - swipe.x;
+    const y = event.clientY - swipe.y;
+    swipe = null;
+    if (Math.max(Math.abs(x), Math.abs(y)) < 22) return;
+    moveGame(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down'));
+  });
+
+  function render() {
+    closeTaskMenu();
+    document.querySelector('.layout').dataset.current = view;
+    document.querySelector('.list-pane').hidden = view !== 'tasks';
+    byId('task-view').hidden = view !== 'tasks';
+    byId('apps-view').hidden = view !== 'links';
+    byId('games-view').hidden = view !== 'games';
+    byId('settings-view').hidden = view !== 'settings';
+    document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+    if (view === 'links') {
+      renderApps();
+      return;
+    }
+    if (view === 'games') {
+      renderGame();
+      return;
+    }
+    if (view === 'settings') {
+      renderBackups();
+      return;
+    }
+    renderTaskList();
+    const task = newTask?.id === selectedTask ? newTask : data.tasks.find(item => item.id === selectedTask);
+    const metadata = byId('task-meta');
+    metadata.hidden = !task;
+    if (!task) {
+      metadata.replaceChildren();
+      const empty = create('div', 'detail-empty');
+      const mark = create('span', 'item-icon');
+      mark.append(uiIcon(data.tasks.length ? 'note' : 'plus'));
+      mark.setAttribute('aria-hidden', 'true');
+      const add = detailButton('新建待办', 'btn primary', () => byId('add-task').click());
+      add.prepend(uiIcon('plus', 'icon-sm'));
+      empty.append(mark,
+        create('h2', '', data.tasks.length ? '选择一条待办' : '记下第一件事'),
+        create('p', '', data.tasks.length ? '从左侧选择待办，查看和编辑详细内容。' : '把脑中的事情写下来，给今天减点负。'),
+        add);
+      byId('detail-body').replaceChildren(empty);
+      return;
+    }
+    const editor = createTaskEditor(task);
+    metadata.replaceChildren(editor.metadata);
+    byId('detail-body').replaceChildren(editor.form);
+  }
+
+  function renderTaskList(keepSelection = false) {
+    const now = new Date();
+    const today = dateKey(now);
+    const openTasks = data.tasks.filter(item => !item.done);
+    const todayTasks = openTasks.filter(item => item.due.startsWith(today + 'T'));
+    const lists = { all: data.tasks, open: openTasks, today: todayTasks, done: data.tasks.filter(item => item.done) };
+    const query = byId('task-search').value.trim().toLowerCase();
+    const visible = lists[filter].filter(item => !query || item.name.toLowerCase().includes(query))
+      .sort((a, b) => Number(a.done) - Number(b.done) || (a.due || '9999').localeCompare(b.due || '9999'));
+    const creating = Boolean(newTask && newTask.id === selectedTask);
+    if (!keepSelection && !creating && !data.tasks.some(item => item.id === selectedTask)) selectedTask = visible[0]?.id ?? null;
+    byId('date').textContent = dateDisplay.format(now) + ' · ' + weekdayDisplay.format(now);
+    byId('count-open').textContent = openTasks.length;
+    byId('count-today').textContent = todayTasks.length;
+    byId('count-reminders').textContent = openTasks.filter(item => item.remind && item.fired !== item.remind).length;
+    byId('task-list').replaceChildren(...(visible.length ? visible.map(listRow) : [create('li', 'empty', query ? '没有匹配的待办' : '这个列表还没有待办')]));
+    return visible;
+  }
+
+  let editingLogo = '';
+  let logoRequest = 0;
+
+  function updateLogoPreview() {
+    const name = byId('item-name').value.trim() || '应用';
+    byId('app-logo-preview').replaceChildren(appBadge({ name, logo: editingLogo }, 0));
+    byId('remove-app-logo').hidden = !editingLogo;
+  }
+
+  function editLink(item) {
+    editing = item;
+    logoRequest++;
+    editingLogo = item?.logo ?? '';
+    byId('editor-title').textContent = item ? '编辑应用入口' : '添加应用入口';
+    byId('item-name').value = item?.name ?? '';
+    byId('item-name').setCustomValidity('');
+    byId('url').value = item?.url ?? '';
+    byId('url').setCustomValidity('');
+    byId('delete-app').hidden = !item;
+    byId('save-app').disabled = false;
+    byId('app-logo-status').textContent = '支持 PNG、JPEG、WebP';
+    updateLogoPreview();
+    byId('editor').showModal();
+    byId('item-name').focus();
+  }
+
+  function ask(title, message, button, apply) {
+    byId('confirm-title').textContent = title;
+    byId('confirm-content').textContent = message;
+    byId('confirm-action').textContent = button;
+    pendingChange = apply;
+    const dialog = byId('confirm-change');
+    dialog.returnValue = 'cancel';
+    dialog.showModal();
+  }
+
+  function showReminder(title, message) {
+    byId('notice-title').textContent = title;
+    byId('notice-content').textContent = message;
+    byId('notice').showModal();
+  }
+
+  function checkReminders() {
+    if (desktop) return;
+    if (document.querySelector('dialog[open]')) return;
+    const now = new Date();
+    const item = data.tasks.find(task => !task.done && task.remind && task.fired !== task.remind && new Date(task.remind) <= now);
+    if (!item) return;
+    item.fired = item.remind;
+    persist();
+    render();
+    showReminder('待办提醒', item.name);
+  }
+
+  byId('add-task').addEventListener('click', () => {
+    if (!newTask) newTask = { id: newId(), name: '', due: '', remind: '', done: false, fired: null };
+    selectedTask = newTask.id;
+    render();
+    byId('task-title').focus();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+    const modifier = event.ctrlKey || event.metaKey;
+    if (modifier && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'n' && view === 'tasks') {
+      event.preventDefault();
+      byId('add-task').click();
+      return;
+    }
+    const editingText = event.target.closest?.('input, textarea, select, [contenteditable="true"]');
+    if (event.key === '/' && !modifier && !event.altKey && !editingText && view === 'tasks') {
+      event.preventDefault();
+      byId('task-search').focus();
+      byId('task-search').select();
+      return;
+    }
+    if (event.key === 'Escape' && event.target === byId('task-search') && byId('task-search').value) {
+      byId('task-search').value = '';
+      byId('task-search').dispatchEvent(new Event('input'));
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (view !== 'tasks' || event.defaultPrevented || event.altKey || event.shiftKey
+      || (!event.ctrlKey && !event.metaKey) || event.key.toLowerCase() !== 's'
+      || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    byId('task-editor')?.requestSubmit();
+  });
+  byId('task-menu-delete').addEventListener('click', () => {
+    const item = menuItem;
+    closeTaskMenu(true);
+    if (item) remove('tasks', item);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (menuItem && !byId('task-menu').contains(event.target)) closeTaskMenu();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuItem) closeTaskMenu(true);
+  });
+  byId('detail-link-url').addEventListener('input', event => event.target.setCustomValidity(''));
+  byId('cancel-detail-link').addEventListener('click', () => byId('link-dialog').close());
+  byId('link-dialog').addEventListener('close', () => { insertDetailLink = null; });
+  byId('detail-link-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const field = byId('detail-link-url');
+    const url = field.value.trim();
+    if (!safeUrl(url)) {
+      field.setCustomValidity('请输入完整的 HTTP 或 HTTPS 链接。');
+      field.reportValidity();
+      return;
+    }
+    const apply = insertDetailLink;
+    byId('link-dialog').close();
+    apply?.(url);
+  });
+  byId('add-link').addEventListener('click', () => editLink(null));
+  byId('cancel-edit').addEventListener('click', () => byId('editor').close());
+  byId('confirm-change').addEventListener('close', event => {
+    const apply = pendingChange;
+    pendingChange = null;
+    if (event.target.returnValue === 'apply') apply?.();
+  });
+  for (const field of ['item-name', 'url']) {
+    byId(field).addEventListener('input', event => event.target.setCustomValidity(''));
+  }
+  byId('item-name').addEventListener('input', updateLogoPreview);
+  byId('choose-app-logo').addEventListener('click', () => byId('app-logo-file').click());
+  byId('remove-app-logo').addEventListener('click', () => {
+    logoRequest++;
+    editingLogo = '';
+    byId('save-app').disabled = false;
+    byId('app-logo-status').textContent = '将显示应用名称缩写';
+    updateLogoPreview();
+  });
+  byId('delete-app').addEventListener('click', () => {
+    if (!editing) return;
+    byId('editor').close();
+    remove('links', editing);
+  });
+  byId('app-logo-file').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    const request = ++logoRequest;
+    const status = byId('app-logo-status');
+    const save = byId('save-app');
+    save.disabled = true;
+    status.textContent = '正在读取图片…';
+    try {
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        throw new Error('请选择不超过 5 MB 的 PNG、JPEG 或 WebP 图片。');
+      }
+      const image = await createImageBitmap(file);
+      let logo;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 96;
+        const ratio = 96 / Math.max(image.width, image.height);
+        const width = image.width * ratio;
+        const height = image.height * ratio;
+        canvas.getContext('2d').drawImage(image, (96 - width) / 2, (96 - height) / 2, width, height);
+        logo = canvas.toDataURL('image/webp', 0.85);
+      } finally {
+        image.close();
+      }
+      if (!validAppLogo(logo)) throw new Error('无法转换这张图片，请换一张。');
+      if (request !== logoRequest || !byId('editor').open) return;
+      editingLogo = logo;
+      status.textContent = 'Logo 已就绪，保存后应用';
+      updateLogoPreview();
+    } catch (error) {
+      if (request === logoRequest) status.textContent = error instanceof DOMException ? '无法读取图片，请换一张。' : error.message;
+    } finally {
+      if (request === logoRequest) save.disabled = false;
+    }
+  });
+  byId('editor-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const item = editing;
+    const nameInput = byId('item-name');
+    const name = nameInput.value.trim();
+    if (!name) {
+      nameInput.setCustomValidity('请输入名称');
+      nameInput.reportValidity();
+      return;
+    }
+    const urlInput = byId('url');
+    const url = urlInput.value.trim();
+    if (!safeUrl(url)) {
+      urlInput.setCustomValidity('请输入完整的 HTTP 或 HTTPS 地址，地址中请勿包含账号和密码。');
+      urlInput.reportValidity();
+      return;
+    }
+    if (byId('save-app').disabled) return;
+    const saved = { id: item?.id ?? newId(), name, url, ...(editingLogo ? { logo: editingLogo } : {}) };
+    const links = item ? data.links.map(entry => entry.id === item.id ? saved : entry) : [saved, ...data.links];
+    const next = { ...data, links };
+    if (!storeData(next)) return;
+    data = next;
+    byId('app-search').value = '';
+    byId('editor').close();
+    showToast('已保存');
+    render();
+    checkReminders();
+  });
+
+  function selectFilter(value) {
+    filter = value;
+    document.querySelectorAll('.filter').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === filter)));
+  }
+
+  byId('task-search').addEventListener('input', () => {
+    if (byId('task-editor')) renderTaskList(true);
+    else render();
+  });
+  document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
+    selectFilter(button.dataset.filter);
+    if (byId('task-editor')) renderTaskList(true);
+    else render();
+    checkReminders();
+  }));
+  document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
+    view = button.dataset.view;
+    gameOpen = false;
+    swipe = null;
+    render();
+  }));
+
+  const backupKey = storageKey + '-backups';
+  const defaultPlan = { frequency: 'off', day: 1, time: '18:00', savedAt: 0, lastSlot: 0 };
+  let backupState = loadBackupState();
+  let failedSlot = 0;
+
+  function loadBackupState() {
+    try {
+      if (desktop) return desktopValue(desktop.readBackups());
+      const stored = JSON.parse(localStorage.getItem(backupKey));
+      if (!stored) return { plan: { ...defaultPlan }, history: [] };
+      const plan = stored.plan;
+      const validPlan = plan && ['off', 'daily', 'weekly'].includes(plan.frequency)
+        && Number.isInteger(plan.day) && plan.day >= 0 && plan.day <= 6
+        && isBackupTime(plan.time) && Number.isFinite(plan.savedAt) && Number.isFinite(plan.lastSlot);
+      const history = Array.isArray(stored.history)
+        ? stored.history.filter(entry => entry && Number.isFinite(entry.at) && validate(entry.data)).slice(0, 5) : [];
+      return { plan: validPlan ? plan : { ...defaultPlan }, history };
+    } catch {
+      return { plan: { ...defaultPlan }, history: [] };
+    }
+  }
+
+  function isBackupTime(value) {
+    return typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+  }
+
+  function saveBackupState(next) {
+    try {
+      localStorage.setItem(backupKey, JSON.stringify(next));
+      backupState = next;
+      return true;
+    } catch {
+      showToast('无法保存本地备份，请检查浏览器存储空间，或使用导出 JSON。');
+      return false;
+    }
+  }
+
+  function backupSlot(plan, now, next = false) {
+    const [hour, minute] = plan.time.split(':').map(Number);
+    const scheduled = new Date(now);
+    scheduled.setHours(hour, minute, 0, 0);
+    if (plan.frequency === 'weekly') {
+      const elapsed = (now.getDay() - plan.day + 7) % 7;
+      scheduled.setDate(scheduled.getDate() - elapsed);
+    }
+    const days = plan.frequency === 'weekly' ? 7 : 1;
+    if (next) {
+      if (scheduled <= now) scheduled.setDate(scheduled.getDate() + days);
+    } else if (scheduled > now) {
+      scheduled.setDate(scheduled.getDate() - days);
+    }
+    return scheduled.getTime();
+  }
+
+  function syncScheduleFields() {
+    const frequency = byId('backup-frequency').value;
+    byId('backup-day-field').hidden = frequency !== 'weekly';
+    byId('backup-time-field').hidden = frequency === 'off';
+    byId('backup-time').required = frequency !== 'off';
+  }
+
+  function renderBackups() {
+    const { plan, history } = backupState;
+    const status = plan.frequency === 'off' ? '定时备份已关闭'
+      : '下次计划：' + timeDisplay.format(backupSlot(plan, new Date(), true));
+    const recent = history[0] ? ' · 最近备份：' + timeDisplay.format(history[0].at) : '';
+    byId('backup-status').textContent = status + recent + (failedSlot || backupState.failed ? ' · 上次定时备份保存失败' : '');
+    const rows = history.map(entry => {
+      const row = create('li', '');
+      row.append(create('span', '', timeDisplay.format(entry.at) + (entry.auto ? ' · 定时备份' : ' · 手动备份')),
+        detailButton('下载', 'action', () => downloadBackup(entry.data, entry.at)),
+        detailButton('恢复', 'btn', () => confirmRestore(entry.data)));
+      return row;
+    });
+    byId('backup-list').replaceChildren(...(rows.length ? rows : [create('li', 'empty', '暂无本地备份')]));
+  }
+
+  function createBackup(slot = 0) {
+    if (desktop) {
+      refreshDesktopBackups(desktop.makeBackup(), '已创建本地备份');
+      return;
+    }
+    const now = Date.now();
+    const plan = slot ? { ...backupState.plan, lastSlot: slot } : backupState.plan;
+    const entry = { at: now, auto: Boolean(slot), data: JSON.parse(JSON.stringify(data)) };
+    const history = [entry, ...backupState.history].slice(0, 5);
+    const stored = saveBackupState({ plan, history });
+    if (slot) failedSlot = stored ? 0 : slot;
+    if (view === 'settings') renderBackups();
+    if (stored && !slot) showToast('已创建本地备份');
+  }
+
+  function checkBackup(now = new Date()) {
+    if (desktop) return;
+    const { plan } = backupState;
+    if (plan.frequency === 'off') return;
+    const slot = backupSlot(plan, now);
+    if (slot > plan.savedAt && slot > plan.lastSlot && slot !== failedSlot) createBackup(slot);
+  }
+
+  function downloadBackup(snapshot, when = Date.now()) {
+    if (desktop) {
+      desktop.exportBackup(snapshot).then(saved => {
+        if (saved) showToast('数据已导出');
+      }).catch(error => showToast('导出失败：' + error.message));
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '牛马工作台备份-' + dateKey(new Date(when)) + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    showToast('已发起备份下载');
+  }
+
+  function confirmRestore(snapshot) {
+    ask('恢复数据', '备份中有 ' + snapshot.tasks.length + ' 条待办和 ' + snapshot.links.length + ' 个应用入口。恢复会替换当前工作数据。', '替换并恢复', () => {
+      const restored = JSON.parse(JSON.stringify(snapshot));
+      if (!storeData(restored, true)) return;
+      data = restored;
+      drafts.clear();
+      selectedTask = null;
+      newTask = null;
+      selectFilter('all');
+      showToast('数据已恢复');
+      render();
+      checkReminders();
+    });
+  }
+
+  function refreshDesktopBackups(result, message) {
+    try {
+      backupState = desktopValue(result);
+      if (view === 'settings') renderBackups();
+      if (message) showToast(message);
+    } catch (error) {
+      showToast('备份操作失败：' + error.message);
+    }
+  }
+
+  if (desktop) {
+    byId('window-drag').hidden = false;
+    const controls = byId('window-controls');
+    controls.hidden = false;
+    const maximize = controls.querySelector('[data-window="maximize"]');
+    desktop.onWindowState(maximized => {
+      const label = maximized ? '还原窗口' : '最大化';
+      maximize.title = label;
+      maximize.setAttribute('aria-label', label);
+      maximize.firstElementChild.textContent = maximized ? '❐' : '□';
+    });
+    controls.addEventListener('click', event => {
+      const button = event.target.closest('button[data-window]');
+      if (button) desktop.controlWindow(button.dataset.window).catch(error => showToast(error.message));
+    });
+    byId('schedule-note').textContent = '工作台在后台运行时按本机时间备份，保留最近 5 份。';
+    desktop.onBackupsChanged(() => refreshDesktopBackups(desktop.readBackups()));
+    desktop.onDataChanged(() => {
+      const result = desktop.readData();
+      if (!result.ok) return;
+      const fired = new Map(result.value.tasks.map(task => [task.id, task]));
+      for (const task of data.tasks) {
+        const updated = fired.get(task.id);
+        if (updated && updated.remind === task.remind) task.fired = updated.fired;
+      }
+      if (!document.querySelector('#task-editor:focus-within, #task-meta:focus-within, dialog[open]')) render();
+    });
+  }
+
+  byId('app-search').addEventListener('input', renderApps);
+  byId('backup-frequency').value = backupState.plan.frequency;
+  byId('backup-day').value = backupState.plan.day;
+  byId('backup-time').value = backupState.plan.time;
+  byId('backup-frequency').addEventListener('change', syncScheduleFields);
+  syncScheduleFields();
+  byId('backup-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const frequency = byId('backup-frequency').value;
+    const day = Number(byId('backup-day').value);
+    const time = byId('backup-time').value || defaultPlan.time;
+    const message = frequency === 'off' ? '定时备份已关闭' : '备份计划已保存';
+    if (desktop) {
+      refreshDesktopBackups(desktop.savePlan({ frequency, day, time }), message);
+      return;
+    }
+    const current = backupState.plan;
+    const same = current.frequency === frequency && current.day === day && current.time === time;
+    const plan = same ? current : { frequency, day, time, savedAt: Date.now(), lastSlot: 0 };
+    if (!saveBackupState({ ...backupState, plan })) return;
+    failedSlot = 0;
+    renderBackups();
+    showToast(message);
+  });
+  byId('backup-now').addEventListener('click', () => createBackup());
+  byId('export-data').addEventListener('click', () => downloadBackup(data));
+  byId('import-data').addEventListener('click', () => byId('backup-file').click());
+  byId('backup-file').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 12 * 1024 * 1024) {
+      showToast('恢复失败：备份文件超过 12 MB。');
+      return;
+    }
+    try {
+      const snapshot = JSON.parse(await file.text());
+      if (!validate(snapshot)) throw new Error('Invalid backup');
+      confirmRestore(snapshot);
+    } catch {
+      showToast('恢复失败，请选择本工作台导出的 JSON 备份。');
+    }
+  });
+  checkBackup();
+  setInterval(checkBackup, 30000);
+
+  render();
+  if (!storageAvailable) showToast(desktop ? '读取本地数据库失败。' : '浏览器本地存储读取失败，可通过导出备份保留修改。');
+  checkReminders();
+  setInterval(checkReminders, 1500);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      checkBackup();
+      if (view === 'tasks' && !document.querySelector('#task-editor:focus-within, #task-meta:focus-within, dialog[open]')) render();
+      checkReminders();
+    }
+  });
+</script>
+</body>
+</html>

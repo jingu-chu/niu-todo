@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-release*/
+release/
+.workbuddy/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.log
