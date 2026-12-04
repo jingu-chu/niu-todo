@@ -478,7 +478,30 @@
   }
   .task-menu button { width: 100%; color: var(--danger); text-align: left; }
   .task-menu button:hover { background: #fbefed; color: #99382f; }
-  .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 80px minmax(0, 1fr); }
+  .layout:is([data-current="links"], [data-current="settings"], [data-current="games"], [data-current="notes"]) { grid-template-columns: 80px minmax(0, 1fr); }
+  .notes-workspace { display: grid; grid-template-columns: minmax(200px, 284px) minmax(0, 1fr); min-height: 0; height: 100%; }
+  .notes-sidebar { display: flex; flex-direction: column; min-height: 0; padding: 34px 14px 14px; background: var(--surface); border-right: 1px solid var(--line); }
+  .notes-sidebar h1 { font-size: 23px; }
+  .notes-search { margin: 14px 4px 10px; }
+  #note-list { overflow: auto; min-height: 0; align-content: start; }
+  #note-list .list-select { width: 100%; }
+  .notes-editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
+  .note-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .note-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 34px clamp(14px, 3vw, 32px) 14px; border-bottom: 1px solid var(--line); }
+  .note-linked { max-width: 155px; min-height: 34px; padding: 4px 8px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 7px; }
+  .note-footer { flex-wrap: wrap; }
+  .note-selection { color: var(--muted); margin-right: auto; }
+  .note-title { min-width: 0; flex: 1 1 160px; border: 0; background: transparent; color: var(--ink); font-size: clamp(18px, 2.1vw, 25px); font-weight: 650; padding: 4px; }
+  .note-body { width: 100%; flex: 1; min-height: 200px; resize: none; padding: clamp(16px, 3vw, 38px); border: 0; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.75; outline-offset: -3px; }
+  .note-heading .btn { min-height: 34px; padding: 5px 10px; font-size: 12px; }
+  .note-heading .action { color: #983c35; }
+  .note-source { justify-self: start; grid-column: 1 / -1; }
+  @media (max-width: 700px) {
+    .notes-workspace { grid-template-columns: 1fr; height: auto; }
+    .notes-sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
+    #note-list { max-height: 200px; }
+    .note-heading { padding-top: 14px; }
+  }
   .workspace-head {
     display: flex;
     align-items: center;
@@ -637,7 +660,7 @@
   @media (min-width: 641px) { .rich-area { min-height: 0; } }
   @media (max-width: 1050px) {
     .layout { grid-template-columns: 72px 300px minmax(0, 1fr); }
-    .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 72px minmax(0, 1fr); }
+    .layout:is([data-current="links"], [data-current="settings"], [data-current="games"], [data-current="notes"]) { grid-template-columns: 72px minmax(0, 1fr); }
     .rail { padding-right: 8px; padding-left: 8px; }
     .task-meta { padding-right: 24px; padding-left: 24px; }
     .task-times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -647,7 +670,7 @@
   }
   @media (max-width: 850px) {
     .layout { grid-template-columns: 64px 260px minmax(0, 1fr); width: calc(100% - 24px); height: calc(100dvh - 24px); margin: 12px auto; }
-    .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] { grid-template-columns: 64px minmax(0, 1fr); }
+    .layout:is([data-current="links"], [data-current="settings"], [data-current="games"], [data-current="notes"]) { grid-template-columns: 64px minmax(0, 1fr); }
     .rail { padding-right: 6px; padding-left: 6px; }
     .list-pane { padding-right: 9px; padding-left: 9px; }
     .task-meta { gap: 16px; padding: 24px 20px 20px; }
@@ -657,7 +680,7 @@
     .workspace-body { padding-right: 24px; padding-left: 24px; }
   }
   @media (max-width: 640px) {
-    .layout, .layout[data-current="links"], .layout[data-current="settings"], .layout[data-current="games"] {
+    .layout, .layout:is([data-current="links"], [data-current="settings"], [data-current="games"], [data-current="notes"]) {
       grid-template-columns: 58px minmax(0, 1fr);
       width: 100%;
       height: auto;
@@ -734,6 +757,7 @@
     <div class="brand-mark" aria-label="牛马工作台">牛马</div>
     <nav aria-label="工作台导航">
       <button class="nav-option" data-view="tasks" aria-pressed="true" title="待办"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-tasks"/></svg>待办</button>
+      <button class="nav-option" data-view="notes" aria-pressed="false" title="笔记"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-note"/></svg>笔记</button>
       <button class="nav-option" data-view="links" aria-pressed="false" title="应用入口"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-apps"/></svg>应用入口</button>
       <button class="nav-option" data-view="games" aria-pressed="false" title="小憩一下"><svg class="icon nav-icon" aria-hidden="true"><use href="#icon-coffee"/></svg>小憩一下</button>
     </nav>
@@ -766,6 +790,14 @@
       <div id="detail-body"></div>
     </section>
 
+    <section id="notes-view" class="notes-workspace" hidden aria-labelledby="notes-title">
+      <div class="notes-sidebar">
+        <header class="list-head"><h1 id="notes-title">笔记</h1><button class="btn primary add" id="add-note" title="新增笔记" aria-label="新增笔记"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button></header>
+        <label class="app-search notes-search"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg><input type="search" id="note-search" aria-label="搜索笔记" placeholder="搜索笔记"></label>
+        <ul class="items" id="note-list"></ul>
+      </div>
+      <div class="notes-editor" id="notes-editor"></div>
+    </section>
     <section id="apps-view" hidden aria-labelledby="apps-title">
       <header class="apps-header">
         <h1 id="apps-title">应用入口</h1>
@@ -811,7 +843,7 @@
       <header class="workspace-head"><div><h1 id="settings-title">设置</h1><p class="secondary">数据保存在本机，备份与恢复都由你掌控。</p></div></header>
       <div class="workspace-body settings-stack">
         <section class="settings-card setting-row" aria-labelledby="export-title">
-          <div><h2 id="export-title">导出数据</h2><p class="secondary">将待办详情、提醒及应用入口导出为 JSON 文件。</p></div>
+          <div><h2 id="export-title">导出数据</h2><p class="secondary">将待办、笔记、提醒及应用入口导出为 JSON 文件。</p></div>
           <button class="btn" id="export-data"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download"/></svg>导出 JSON</button>
         </section>
         <section class="settings-card" aria-labelledby="schedule-title">
@@ -916,17 +948,22 @@
   }
 
   function validate(data) {
-    if (!data || data.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.links)) return false;
+    if (!data || data.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.links)
+      || (data.notes !== undefined && !Array.isArray(data.notes))) return false;
     const validItem = item => item && typeof item.id === 'string' && item.id.length > 0 && typeof item.name === 'string' && item.name.trim() && item.name.length <= 100;
     const unique = list => new Set(list.map(item => item.id)).size === list.length;
     return data.tasks.every(item => validItem(item) && validDate(item.due) && validDate(item.remind)
       && (item.details === undefined || (typeof item.details === 'string' && item.details.length <= 4000))
       && (item.detailsHtml === undefined || (typeof item.detailsHtml === 'string' && item.detailsHtml.length <= 48000))
       && (item.priority === undefined || ['normal', 'high', 'urgent'].includes(item.priority))
+      && (item.noteId === undefined || (typeof item.noteId === 'string' && item.noteId.length > 0 && item.noteId.length <= 128))
+      && (item.noteExcerpt === undefined || (item.noteId && typeof item.noteExcerpt === 'string' && item.noteExcerpt.trim() && item.noteExcerpt.length <= 4000))
       && typeof item.done === 'boolean' && (item.fired === null || item.fired === item.remind)
       && (item.warnedDue == null || item.warnedDue === item.due) && (item.warnedRemind == null || item.warnedRemind === item.remind))
       && data.links.every(item => validItem(item) && (item.url === '' || safeUrl(item.url)) && validAppLogo(item.logo))
-      && unique(data.tasks) && unique(data.links);
+      && (data.notes ?? []).every(note => validItem(note) && typeof note.body === 'string' && note.body.length <= 4000
+        && Number.isSafeInteger(note.modifiedAt) && note.modifiedAt >= 0)
+      && unique(data.tasks) && unique(data.links) && unique(data.notes ?? []);
   }
 
   function restore() {
@@ -1352,6 +1389,24 @@
     priorityField.append(priority);
     times.append(priorityField);
     metadata.append(create('h2', '', isNew ? '新增待办' : '待办详情'), titleLabel, times);
+    if (item.noteId && data.notes?.some(note => note.id === item.noteId)) {
+      const source = detailButton('打开来源笔记', 'btn note-source', () => {
+        selectedNote = item.noteId;
+        byId('note-search').value = '';
+        view = 'notes';
+        render();
+        const body = byId('note-body');
+        const start = item.noteExcerpt && body ? body.value.indexOf(item.noteExcerpt) : -1;
+        if (start >= 0) {
+          body.focus();
+          body.setSelectionRange(start, start + item.noteExcerpt.length);
+        } else {
+          byId('note-title')?.focus();
+        }
+      });
+      source.type = 'button';
+      metadata.append(source);
+    }
     for (const field of [title, due, remind]) field.setAttribute('form', form.id);
 
     const status = create('span', '');
@@ -1699,15 +1754,245 @@
     moveGame(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : (y < 0 ? 'up' : 'down'));
   });
 
+
+  const noteDrafts = new Map();
+  let selectedNote = null;
+  let newNote = null;
+
+  function renderNoteList() {
+    const query = byId('note-search').value.trim().toLowerCase();
+    const notes = (data.notes ?? []).filter(note => !query
+      || note.name.toLowerCase().includes(query) || note.body.toLowerCase().includes(query));
+    notes.sort((a, b) => b.modifiedAt - a.modifiedAt);
+    const rows = notes.map(note => {
+      const row = create('li', 'list-item');
+      const select = detailButton('', 'list-select', () => {
+        if (selectedNote === note.id) return;
+        selectedNote = note.id;
+        renderNotes();
+        byId('note-list').querySelector('[aria-pressed="true"]')?.focus();
+      });
+      select.setAttribute('aria-pressed', String(note.id === selectedNote));
+      const text = create('span', 'item-text');
+      const summary = note.body.trim().split(/\r?\n/)[0]?.slice(0, 55);
+      text.append(create('span', 'item-title', note.name),
+        create('span', 'secondary', noteDrafts.has(note.id) ? '有未保存的修改' : summary || '空白笔记'));
+      select.append(text);
+      row.append(select);
+      return row;
+    });
+    byId('note-list').replaceChildren(...(rows.length ? rows : [create('li', 'empty', query ? '没有匹配的笔记' : '还没有笔记')]));
+    return notes;
+  }
+
+  function openNoteTask(task) {
+    selectedTask = task.id;
+    byId('task-search').value = '';
+    selectFilter('all');
+    view = 'tasks';
+    render();
+    byId('task-title')?.focus();
+  }
+
+  function noteEditor(note) {
+    const draft = noteDrafts.get(note.id) ?? note;
+    const form = create('form', 'note-form');
+    form.id = 'note-form';
+    const head = create('div', 'note-heading');
+    const title = create('input', 'note-title');
+    title.id = 'note-title';
+    title.maxLength = 100;
+    title.placeholder = '笔记标题';
+    title.setAttribute('aria-label', '笔记标题');
+    title.value = draft.name;
+    const body = create('textarea', 'note-body');
+    body.id = 'note-body';
+    body.maxLength = 4000;
+    body.placeholder = '记录想法、会议要点或后续行动…';
+    body.setAttribute('aria-label', '笔记正文');
+    body.value = draft.body;
+    const footer = create('footer', 'editor-status note-footer');
+    const status = create('span', '');
+    status.setAttribute('role', 'status');
+    const selectionHint = create('span', 'note-selection');
+    selectionHint.id = 'note-selection';
+    const shortcut = navigator.platform.startsWith('Mac') ? '⌘ S' : 'Ctrl + S';
+    footer.append(status, selectionHint, create('kbd', '', shortcut + ' 保存笔记'));
+    const linked = data.tasks.filter(task => task.noteId === note.id);
+    const linkedMenu = create('select', 'note-linked');
+    linkedMenu.setAttribute('aria-label', '关联待办');
+    linkedMenu.hidden = !linked.length;
+    const linkedLabel = create('option', '', '关联待办 · ' + linked.length);
+    linkedLabel.value = '';
+    linkedMenu.append(linkedLabel);
+    for (const task of linked) {
+      const choice = create('option', '', task.name + (task.done ? '（已完成）' : ''));
+      choice.value = task.id;
+      linkedMenu.append(choice);
+    }
+    linkedMenu.addEventListener('change', () => {
+      const task = linked.find(item => item.id === linkedMenu.value);
+      if (task) openNoteTask(task);
+    });
+    const excerpt = () => body.value.slice(body.selectionStart, body.selectionEnd).trim();
+    const values = () => ({ name: title.value, body: body.value });
+    const changed = () => title.value !== note.name || body.value !== note.body;
+    const refresh = () => {
+      if (changed()) noteDrafts.set(note.id, values());
+      else noteDrafts.delete(note.id);
+      setEditorStatus(status, changed() ? '有未保存的修改' : note === newNote ? '尚未保存' : '已保存',
+        changed() || note === newNote ? '' : 'saved');
+    };
+    for (const field of [title, body]) field.addEventListener('input', refresh);
+
+    function save(selection = '') {
+      const value = values();
+      const name = value.name.trim();
+      if (!name) {
+        setEditorStatus(status, '请输入笔记标题。', 'error');
+        title.focus();
+        return;
+      }
+      if (name.length > 100 || value.body.length > 4000) {
+        setEditorStatus(status, '笔记标题最多 100 字，正文最多 4000 字。', 'error');
+        return;
+      }
+      const existing = selection && linked.find(task => (task.noteExcerpt ?? task.details ?? '').trim() === selection);
+      const hasChanges = note === newNote || changed();
+      if (!hasChanges && (!selection || existing)) {
+        if (selection) openNoteTask(existing);
+        else setEditorStatus(status, '已保存', 'saved');
+        return;
+      }
+      const stored = { id: note.id, name, body: value.body, modifiedAt: Date.now() };
+      const notes = (data.notes ?? []).filter(item => item.id !== note.id);
+      notes.unshift(stored);
+      const line = selection.split(/\r?\n/)[0];
+      const taskTitle = (line.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, '').trim() || line).slice(0, 100);
+      const task = selection && !existing ? {
+        id: newId(), name: taskTitle, noteId: note.id, noteExcerpt: selection, details: selection, detailsHtml: '',
+        due: '', remind: '', done: false, fired: null, priority: 'normal'
+      } : null;
+      const next = { ...data, notes, tasks: task ? [task, ...data.tasks] : data.tasks };
+      if (!storeData(next)) {
+        setEditorStatus(status, '保存失败，当前修改已保留。', 'error');
+        return;
+      }
+      data = next;
+      noteDrafts.delete(note.id);
+      if (note === newNote) newNote = null;
+      if (selection) {
+        showToast(task ? '已从笔记生成待办' : '已保存笔记');
+        openNoteTask(task ?? existing);
+      } else {
+        note = stored;
+        title.value = name;
+        renderNoteList();
+        setEditorStatus(status, '已保存', 'saved');
+        discard.textContent = '删除';
+      }
+    }
+
+    const discard = detailButton(note === newNote ? '取消新增' : '删除', 'action', () => {
+      if (note === newNote) {
+        noteDrafts.delete(note.id);
+        newNote = null;
+        selectedNote = null;
+        renderNotes();
+        byId('add-note').focus();
+        return;
+      }
+      ask('删除笔记', '删除「' + note.name + '」？', '删除笔记', () => {
+        const next = { ...data, notes: data.notes.filter(item => item.id !== note.id) };
+        if (!storeData(next)) return;
+        data = next;
+        noteDrafts.delete(note.id);
+        selectedNote = null;
+        renderNotes();
+        byId('add-note').focus();
+      });
+    });
+    discard.type = 'button';
+    const generate = detailButton('选区转待办', 'btn', () => {
+      const selection = excerpt();
+      if (selection) save(selection);
+    });
+    generate.id = 'generate-note-task';
+    generate.type = 'button';
+    generate.setAttribute('aria-describedby', selectionHint.id);
+    generate.addEventListener('mousedown', event => event.preventDefault());
+    const updateSelection = () => {
+      const length = excerpt().length;
+      generate.disabled = length === 0;
+      selectionHint.textContent = length ? '已选 ' + length + ' 字' : '选中要跟进的文字即可转为待办。';
+    };
+    for (const event of ['selectionchange', 'select', 'keyup', 'pointerup', 'input']) body.addEventListener(event, updateSelection);
+    const saveButton = create('button', 'btn primary', '保存');
+    saveButton.type = 'submit';
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      save();
+    });
+    head.append(title, linkedMenu, generate, saveButton, discard);
+    form.append(head, body, footer);
+    refresh();
+    updateSelection();
+    return form;
+  }
+
+  function renderNotes() {
+    const list = renderNoteList();
+    let note = newNote?.id === selectedNote ? newNote : data.notes?.find(item => item.id === selectedNote);
+    if (!note && list.length) {
+      note = list[0];
+      selectedNote = note.id;
+      renderNoteList();
+    }
+    if (note) {
+      byId('notes-editor').replaceChildren(noteEditor(note));
+      return;
+    }
+    const empty = create('div', 'detail-empty');
+    const icon = create('span', 'item-icon');
+    icon.append(uiIcon('note'));
+    icon.setAttribute('aria-hidden', 'true');
+    empty.append(icon, create('h2', '', '记下一篇笔记'),
+      detailButton('新建笔记', 'btn primary', beginNote));
+    byId('notes-editor').replaceChildren(empty);
+  }
+
+  function beginNote() {
+    if (!newNote) newNote = { id: newId(), name: '', body: '', modifiedAt: Date.now() };
+    selectedNote = newNote.id;
+    byId('note-search').value = '';
+    renderNotes();
+    byId('note-title').focus();
+  }
+
+  byId('add-note').addEventListener('click', beginNote);
+  byId('note-search').addEventListener('input', renderNoteList);
+  document.addEventListener('keydown', event => {
+    if (view !== 'notes' || event.defaultPrevented || event.altKey || event.shiftKey || (!event.ctrlKey && !event.metaKey)
+      || event.key.toLowerCase() !== 's' || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    byId('note-form')?.requestSubmit();
+  });
+
+
   function render() {
     closeTaskMenu();
     document.querySelector('.layout').dataset.current = view;
     document.querySelector('.list-pane').hidden = view !== 'tasks';
     byId('task-view').hidden = view !== 'tasks';
+    byId('notes-view').hidden = view !== 'notes';
     byId('apps-view').hidden = view !== 'links';
     byId('games-view').hidden = view !== 'games';
     byId('settings-view').hidden = view !== 'settings';
     document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+    if (view === 'notes') {
+      renderNotes();
+      return;
+    }
     if (view === 'links') {
       renderApps();
       return;
@@ -2125,11 +2410,15 @@
   }
 
   function confirmRestore(snapshot) {
-    ask('恢复数据', '备份中有 ' + snapshot.tasks.length + ' 条待办和 ' + snapshot.links.length + ' 个应用入口。恢复会替换当前工作数据。', '替换并恢复', () => {
+    ask('恢复数据', '备份中有 ' + snapshot.tasks.length + ' 条待办、' + (snapshot.notes?.length ?? 0)
+      + ' 篇笔记和 ' + snapshot.links.length + ' 个应用入口。恢复会替换当前工作数据。', '替换并恢复', () => {
       const restored = JSON.parse(JSON.stringify(snapshot));
       if (!storeData(restored, true)) return;
       data = restored;
       drafts.clear();
+      noteDrafts.clear();
+      selectedNote = null;
+      newNote = null;
       selectedTask = null;
       newTask = null;
       selectFilter('all');
@@ -2201,7 +2490,7 @@
         }
         if (updated.due === task.due) task.warnedDue = updated.warnedDue;
       }
-      if (!document.querySelector('#task-editor:focus-within, #task-meta:focus-within, dialog[open]')) render();
+      if (view === 'tasks' && !document.querySelector('#task-editor:focus-within, #task-meta:focus-within, dialog[open]')) render();
     });
   }
 

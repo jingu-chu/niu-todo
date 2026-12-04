@@ -1,6 +1,6 @@
 {
   "name": "ait-workbench",
-  "version": "0.6.2",
+  "version": "0.8.0",
   "private": true,
   "description": "个人待办、应用入口和本地备份",
   "author": "AIT",

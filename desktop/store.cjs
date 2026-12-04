@@ -1,7 +1,7 @@
 const { DatabaseSync } = require('node:sqlite');
 
 const defaultPlan = { frequency: 'off', day: 1, time: '18:00', savedAt: 0, lastSlot: 0 };
-const emptyData = { version: 1, tasks: [], links: [] };
+const emptyData = { version: 1, tasks: [], links: [], notes: [] };
 const maxDataBytes = 6 * 1024 * 1024;
 const alertFields = [
   { stamp: 'warnedDue', time: 'due', lead: 15, label: '即将截止' },
@@ -29,7 +29,8 @@ function validDate(value) {
 }
 
 function normalizeData(data) {
-  if (!data || data.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.links)) {
+  if (!data || data.version !== 1 || !Array.isArray(data.tasks) || !Array.isArray(data.links)
+    || (data.notes !== undefined && !Array.isArray(data.notes))) {
     throw new Error('无法识别备份格式。');
   }
   const normalizeItems = (items, normalize) => {
@@ -58,7 +59,16 @@ function normalizeData(data) {
       if (task[stamp] != null && task[stamp] !== task[time]) throw new Error('备份中有无效的提醒记录。');
       stamps[stamp] = task[stamp] ?? null;
     }
-    return { details, detailsHtml, priority, due: task.due, remind: task.remind, done: task.done, ...stamps };
+    if (task.noteId !== undefined && (typeof task.noteId !== 'string' || !task.noteId || task.noteId.length > 128)) {
+      throw new Error('备份中有无效的笔记关联。');
+    }
+    if (task.noteExcerpt !== undefined && (!task.noteId || typeof task.noteExcerpt !== 'string'
+      || !task.noteExcerpt.trim() || task.noteExcerpt.length > 4000)) {
+      throw new Error('备份中有无效的待办选区。');
+    }
+    return { details, detailsHtml, priority, due: task.due, remind: task.remind, done: task.done, ...stamps,
+      ...(task.noteId ? { noteId: task.noteId } : {}),
+      ...(task.noteExcerpt ? { noteExcerpt: task.noteExcerpt } : {}) };
   });
   const links = normalizeItems(data.links, link => {
     if (link.url !== '' && !safeUrl(link.url)) throw new Error('备份中有无效的应用地址。');
@@ -69,7 +79,13 @@ function normalizeData(data) {
     }
     return { url: link.url, ...(logo ? { logo } : {}) };
   });
-  const normalized = { version: 1, tasks, links };
+  const notes = normalizeItems(data.notes ?? [], note => {
+    if (typeof note.body !== 'string' || note.body.length > 4000 || !Number.isSafeInteger(note.modifiedAt) || note.modifiedAt < 0) {
+      throw new Error('备份中有无效的笔记。');
+    }
+    return { body: note.body, modifiedAt: note.modifiedAt };
+  });
+  const normalized = { version: 1, tasks, links, notes };
   if (Buffer.byteLength(JSON.stringify(normalized)) > maxDataBytes) throw new Error('工作台数据超过 6 MB。');
   return normalized;
 }
