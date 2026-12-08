@@ -422,6 +422,13 @@
   .rich-tools .action:hover { background: var(--soft-strong); color: var(--accent-hover); }
   .rich-tools .action:active { background: #d1e4da; }
   .text-color { min-height: 32px; align-self: center; padding: 3px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: 12px; }
+  .rich-tools .color-trigger { display: inline-flex; align-items: center; gap: 5px; }
+  .color-trigger-symbol { font-weight: 700; text-decoration: underline 2px var(--text-swatch); text-underline-offset: 3px; }
+  .color-palette { position: fixed; inset: auto; width: min(190px, calc(100vw - 16px)); margin: 0; padding: 7px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--paper); color: var(--ink); box-shadow: 0 8px 24px rgb(20 35 29 / 16%); }
+  .color-palette:popover-open { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .color-palette .color-choice { display: grid; justify-items: center; gap: 3px; padding: 5px 2px; border: 0; background: transparent; border-radius: 5px; font-size: 11px; color: var(--muted); }
+  .color-palette .color-choice:hover, .color-palette .color-choice:focus-visible { background: var(--soft); }
+  .color-swatch { width: 19px; height: 19px; border-radius: 4px; background: var(--text-swatch); }
   .rich-tools .action:nth-child(2) { font-weight: 700; }
   .rich-tools .action:nth-child(3) { font-style: italic; }
   .rich-tools .action:nth-child(4) { text-decoration: underline; text-underline-offset: 3px; }
@@ -440,10 +447,17 @@
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
   }
-  .rich-area:focus { background: #ffffff; }
+  .rich-area[contenteditable]:focus-visible {
+    outline: none;
+    box-shadow: inset 0 2px var(--soft-strong);
+  }
+  @media (forced-colors: active) {
+    .rich-area[contenteditable]:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
   .rich-area[data-empty="true"]::before { content: attr(data-placeholder); color: var(--subtle); pointer-events: none; }
   .rich-area p, .rich-area h2, .rich-area h3, .rich-area blockquote, .rich-area ul, .rich-area ol { margin: 0 0 12px; }
   .rich-area h2, .rich-area h3 { margin-top: 24px; font-size: 18px; font-weight: 650; line-height: 1.5; }
+  .rich-area > :is(h2, h3):first-child { margin-top: 0; }
   .rich-area ul, .rich-area ol { padding-left: 24px; }
   .rich-area blockquote { padding: 4px 0 4px 14px; border-left: 3px solid #b9d6c8; color: var(--muted); }
   .rich-area a { color: var(--accent); text-underline-offset: 3px; }
@@ -485,14 +499,18 @@
   .notes-search { margin: 14px 4px 10px; }
   #note-list { overflow: auto; min-height: 0; align-content: start; }
   #note-list .list-select { width: 100%; }
-  .notes-editor { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
+  .notes-editor { --note-inset: clamp(20px, 3vw, 32px); display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
   .note-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-  .note-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 34px clamp(14px, 3vw, 32px) 14px; border-bottom: 1px solid var(--line); }
+  .note-heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 34px var(--note-inset) 14px; border-bottom: 1px solid var(--line); }
   .note-linked { max-width: 155px; min-height: 34px; padding: 4px 8px; color: var(--ink); background: var(--paper); border: 1px solid var(--line-strong); border-radius: 7px; }
   .note-footer { flex-wrap: wrap; }
   .note-selection { color: var(--muted); margin-right: auto; }
-  .note-title { min-width: 0; flex: 1 1 160px; border: 0; background: transparent; color: var(--ink); font-size: clamp(18px, 2.1vw, 25px); font-weight: 650; padding: 4px; }
-  .note-body { width: 100%; flex: 1; min-height: 200px; resize: none; padding: clamp(16px, 3vw, 38px); border: 0; background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.75; outline-offset: -3px; }
+  .note-title { min-width: 0; flex: 1 1 160px; border: 0; background: transparent; color: var(--ink); font-size: clamp(18px, 2.1vw, 25px); font-weight: 650; padding: 4px 0; }
+  .note-form .rich-shell { flex: 1; min-height: 0; }
+  .note-body { min-height: 200px; padding: 26px var(--note-inset); }
+  .rich-area table { border-collapse: collapse; margin: 10px 0; max-width: 100%; }
+  .rich-area :is(th, td) { min-width: 64px; border: 1px solid var(--line-strong); padding: 5px 8px; vertical-align: top; overflow-wrap: anywhere; }
+  .rich-area th { background: var(--surface); text-align: left; }
   .note-heading .btn { min-height: 34px; padding: 5px 10px; font-size: 12px; }
   .note-heading .action { color: #983c35; }
   .note-source { justify-self: start; grid-column: 1 / -1; }
@@ -708,6 +726,7 @@
     .editor-head > .btn { margin-left: auto; }
     .rich-tools .action:nth-child(6), .rich-tools .action:nth-child(7) { display: inline-block; }
     .rich-area { min-height: 300px; padding: 24px 18px; }
+    .notes-editor { --note-inset: 18px; }
     .editor-status { padding-right: 14px; padding-left: 14px; }
     .workspace-head { align-items: flex-start; flex-wrap: wrap; min-height: 0; padding: 24px 16px 20px; }
     .workspace-head h1 { font-size: 24px; }
@@ -721,6 +740,7 @@
     .window-drag { right: 120px; }
     .window-controls button { width: 40px; }
   }
+  .note-form :is(.editor-head, .note-footer) { padding-inline: var(--note-inset); }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
@@ -884,6 +904,17 @@
   <p id="app-logo-status" class="secondary" role="status">支持 PNG、JPEG、WebP</p>
   <div class="dialog-actions"><button class="action" type="button" id="delete-app" hidden>删除应用</button><button class="btn" type="button" id="cancel-edit">取消</button><button class="btn primary" type="submit" id="save-app">保存</button></div>
 </form></dialog>
+<dialog id="note-table-dialog"><form id="note-table-form">
+  <h2>插入表格</h2>
+  <label>行数 <input id="note-table-rows" type="number" min="1" max="12" value="3" required></label>
+  <label>列数 <input id="note-table-columns" type="number" min="1" max="8" value="3" required></label>
+  <div class="dialog-actions"><button class="btn" type="button" id="cancel-note-table">取消</button><button class="btn primary" type="submit">插入</button></div>
+</form></dialog>
+<dialog id="note-task-dialog"><form id="note-task-form">
+  <h2>选区转待办</h2>
+  <label>待办名称 <input id="note-task-name" maxlength="100" required></label>
+  <div class="dialog-actions"><button class="btn" type="button" id="cancel-note-task">取消</button><button class="btn primary" type="submit">生成待办</button></div>
+</form></dialog>
 <dialog id="link-dialog"><form id="detail-link-form">
   <h2>插入链接</h2>
   <label>链接地址<input type="url" id="detail-link-url" placeholder="https://..." maxlength="2048" required></label>
@@ -900,6 +931,7 @@
 </form></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
+(async function startWorkbench() {
   const byId = id => document.getElementById(id);
   const desktop = window.aitDesktop;
   const storageKey = 'ait-workbench-preview-v1';
@@ -962,13 +994,14 @@
       && (item.warnedDue == null || item.warnedDue === item.due) && (item.warnedRemind == null || item.warnedRemind === item.remind))
       && data.links.every(item => validItem(item) && (item.url === '' || safeUrl(item.url)) && validAppLogo(item.logo))
       && (data.notes ?? []).every(note => validItem(note) && typeof note.body === 'string' && note.body.length <= 4000
+        && (note.bodyHtml === undefined || (typeof note.bodyHtml === 'string' && note.bodyHtml.length <= 48000))
         && Number.isSafeInteger(note.modifiedAt) && note.modifiedAt >= 0)
       && unique(data.tasks) && unique(data.links) && unique(data.notes ?? []);
   }
 
-  function restore() {
+  async function restore() {
     try {
-      if (desktop) return desktopValue(desktop.readData());
+      if (desktop) return desktopValue(await desktop.readData());
       const saved = localStorage.getItem(storageKey);
       if (saved) {
         const data = JSON.parse(saved);
@@ -981,7 +1014,7 @@
     }
   }
 
-  let data = restore();
+  let data = await restore();
 
   function showToast(message) {
     const toast = byId('toast');
@@ -996,10 +1029,16 @@
     return result.value;
   }
 
-  function storeData(next, restored = false) {
+  let saving = false;
+  async function storeData(next, restored = false) {
+    if (saving) return false;
+    const active = document.activeElement;
+    const blocked = desktop?.asyncWrites ? document.querySelectorAll('.layout, dialog[open]') : [];
+    saving = true;
+    for (const element of blocked) element.inert = true;
     try {
       if (desktop) {
-        desktopValue(desktop.writeData(next, restored));
+        desktopValue(await desktop.writeData(next, restored));
         return true;
       }
       localStorage.setItem(storageKey, JSON.stringify(next));
@@ -1007,11 +1046,11 @@
     } catch (error) {
       showToast(desktop ? '保存失败：' + error.message : '浏览器本地存储不可用，请导出数据保存当前记录。');
       return false;
+    } finally {
+      saving = false;
+      for (const element of blocked) element.inert = false;
+      if (blocked.length && document.activeElement === document.body) active?.focus({ preventScroll: true });
     }
-  }
-
-  function persist(message) {
-    if (storeData(data) && message) showToast(message);
   }
 
   function create(tag, className, content) {
@@ -1022,9 +1061,9 @@
   }
 
   function remove(kind, item) {
-    ask('删除' + (kind === 'tasks' ? '待办' : '应用入口'), '将删除「' + item.name + '」。', '删除', () => {
+    ask('删除' + (kind === 'tasks' ? '待办' : '应用入口'), '将删除「' + item.name + '」。', '删除', async () => {
       const next = { ...data, [kind]: data[kind].filter(entry => entry.id !== item.id) };
-      if (!storeData(next)) return;
+      if (!await storeData(next)) return;
       data = next;
       if (kind === 'tasks') drafts.delete(item.id);
       showToast('已删除');
@@ -1077,10 +1116,13 @@
     return '待处理';
   }
 
-  function toggleTask(item) {
-    item.done = !item.done;
-    if (storeData(data)) showToast(item.done ? '已完成' : '已重新打开');
-    else item.done = !item.done;
+  async function toggleTask(item) {
+    const done = !item.done;
+    const next = { ...data, tasks: data.tasks.map(task => task.id === item.id ? { ...task, done } : task) };
+    if (await storeData(next)) {
+      data = next;
+      showToast(done ? '已完成' : '已重新打开');
+    }
     render();
   }
 
@@ -1156,7 +1198,7 @@
 
 
   const priorityLabels = { normal: '普通', high: '重要', urgent: '紧急' };
-  const richTags = new Set(['A', 'B', 'BLOCKQUOTE', 'BR', 'DIV', 'EM', 'FONT', 'H2', 'H3', 'I', 'LI', 'OL', 'P', 'S', 'SPAN', 'STRIKE', 'STRONG', 'U', 'UL']);
+  const richTags = new Set(['A', 'B', 'BLOCKQUOTE', 'BR', 'DIV', 'EM', 'FONT', 'H2', 'H3', 'I', 'LI', 'OL', 'P', 'S', 'SPAN', 'STRIKE', 'STRONG', 'TABLE', 'TBODY', 'TD', 'TFOOT', 'TH', 'THEAD', 'TR', 'U', 'UL']);
   const discardedTags = new Set(['EMBED', 'IFRAME', 'IMG', 'MATH', 'OBJECT', 'SCRIPT', 'STYLE', 'SVG', 'TEMPLATE']);
 
   function cleanRichHtml(html) {
@@ -1186,6 +1228,12 @@
           element.target = '_blank';
           element.rel = 'noopener noreferrer';
         }
+        if (child.tagName === 'TD' || child.tagName === 'TH') {
+          for (const attribute of ['colspan', 'rowspan']) {
+            const value = child.getAttribute(attribute);
+            if (/^(?:[1-9][0-9]?|100)$/.test(value)) element.setAttribute(attribute, value);
+          }
+        }
         copyChildren(child, element, depth + 1);
         to.append(element);
       }
@@ -1194,44 +1242,117 @@
     return result.innerHTML;
   }
 
-  function taskValues(item) {
-    const plain = item.details ?? '';
+  function plainRichHtml(plain) {
     const text = document.createElement('div');
     plain.split('\n').forEach((line, index) => {
       if (index) text.append(document.createElement('br'));
       text.append(document.createTextNode(line));
     });
+    return text.innerHTML;
+  }
+
+  function taskValues(item) {
     return {
       name: item.name,
       due: item.due,
       remind: item.remind,
       priority: item.priority ?? 'normal',
-      html: item.detailsHtml ? cleanRichHtml(item.detailsHtml) : text.innerHTML
+      html: item.detailsHtml ? cleanRichHtml(item.detailsHtml) : plainRichHtml(item.details ?? '')
     };
   }
 
-  function richEditor(html, update) {
+  function expandNoteTable(table, reference, action) {
+    const rows = Array.from(table.rows);
+    const grid = rows.map(() => []);
+    const positions = new Map();
+    let width = 0;
+    rows.forEach((row, y) => {
+      let column = 0;
+      for (const cell of row.cells) {
+        while (grid[y][column]) column++;
+        positions.set(cell, { row: y, column });
+        for (let r = y; r < y + cell.rowSpan && rows[r]?.parentElement === row.parentElement; r++) {
+          for (let c = column; c < column + cell.colSpan; c++) grid[r][c] = cell;
+        }
+        column += cell.colSpan;
+      }
+      width = Math.max(width, grid[y].length);
+    });
+    const { row, column } = positions.get(reference);
+    const anchorRow = rows[row];
+    const makeCell = (target, before, tag) => {
+      const cell = document.createElement(tag);
+      cell.append(document.createElement('br'));
+      target.insertBefore(cell, before);
+      return cell;
+    };
+    if (action === 'above' || action === 'below') {
+      const at = row + (action === 'below' ? 1 : 0);
+      const previous = rows[at - 1];
+      const group = anchorRow.parentElement;
+      const added = document.createElement('tr');
+      group.insertBefore(added, action === 'above' ? anchorRow : anchorRow.nextElementSibling);
+      const expanded = new Set();
+      for (let c = 0; c < width; c++) {
+        const spanning = previous?.parentElement === group ? grid[at - 1][c] : null;
+        if (spanning && positions.get(spanning).row + spanning.rowSpan > at) {
+          if (!expanded.has(spanning)) spanning.rowSpan++;
+          expanded.add(spanning);
+        } else {
+          makeCell(added, null, reference.tagName);
+        }
+      }
+      return added.cells[0] ?? reference;
+    }
+    const at = column + (action === 'right' ? reference.colSpan : 0);
+    const expanded = new Set();
+    let selected = reference;
+    rows.forEach((line, y) => {
+      const left = grid[y][at - 1];
+      if (left && left === grid[y][at]) {
+        expanded.add(left);
+        return;
+      }
+      const before = Array.from(line.cells).find(cell => positions.get(cell).column >= at) ?? null;
+      const added = makeCell(line, before, line.cells[0]?.tagName ?? reference.tagName);
+      if (y === row) selected = added;
+    });
+    for (const cell of expanded) cell.colSpan++;
+    return selected;
+  }
+
+  function richEditor(html, update, forNote = false) {
     const shell = create('div', 'rich-shell');
     const toolbar = create('div', 'rich-tools');
     toolbar.setAttribute('role', 'group');
     toolbar.setAttribute('aria-label', '正文格式');
     const editor = create('div', 'rich-area');
-    editor.id = 'task-details';
+    editor.id = forNote ? 'note-body' : 'task-details';
+    if (forNote) editor.classList.add('note-body');
     editor.contentEditable = 'true';
     editor.setAttribute('role', 'textbox');
     editor.setAttribute('aria-multiline', 'true');
-    editor.setAttribute('aria-label', '待办正文');
-    editor.dataset.placeholder = '记录处理步骤、进展或相关链接…';
+    editor.setAttribute('aria-label', forNote ? '笔记正文' : '待办正文');
+    editor.dataset.placeholder = forNote ? '记录想法、会议要点或后续行动…' : '记录处理步骤、进展或相关链接…';
     editor.innerHTML = html;
-    const syncPlaceholder = () => { editor.dataset.empty = String(!editor.innerText.trim()); };
+    const syncPlaceholder = () => { editor.dataset.empty = String(!editor.innerText.trim() && !editor.querySelector('table')); };
     syncPlaceholder();
     let lastRange = null;
+    let tableActions = null;
+
+    function currentTableCell() {
+      const start = lastRange?.startContainer;
+      const element = start?.nodeType === Node.ELEMENT_NODE ? start : start?.parentElement;
+      const cell = element?.closest('td, th');
+      return cell && editor.contains(cell) ? cell : null;
+    }
 
     function remember() {
       const selection = window.getSelection();
       if (selection.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
         lastRange = selection.getRangeAt(0).cloneRange();
       }
+      if (tableActions) tableActions.disabled = !currentTableCell();
     }
 
     function restoreCaret() {
@@ -1290,26 +1411,107 @@
     });
     link.type = 'button';
     toolbar.append(link);
-    const color = create('select', 'text-color');
-    color.setAttribute('aria-label', '文字颜色');
-    color.title = '选中文字后设置颜色';
-    const placeholder = create('option', '', '文字颜色');
-    placeholder.value = '';
-    color.append(placeholder);
-    for (const [label, value] of [['默认', '#233533'], ['红色', '#a63835'], ['橙色', '#985517'], ['绿色', '#18715b'], ['蓝色', '#285da5'], ['紫色', '#714c9a']]) {
-      const option = create('option', '', label);
-      option.value = value;
-      color.append(option);
-    }
-    color.addEventListener('change', () => {
-      if (color.value) format('foreColor', color.value);
-      color.value = '';
+    const palette = create('div', 'color-palette');
+    palette.id = editor.id + '-palette';
+    palette.setAttribute('popover', 'auto');
+    palette.setAttribute('role', 'group');
+    palette.setAttribute('aria-label', '文字色板');
+    const colorTrigger = create('button', 'action color-trigger');
+    colorTrigger.type = 'button';
+    colorTrigger.setAttribute('popovertarget', palette.id);
+    const colorSymbol = create('span', 'color-trigger-symbol', 'A');
+    colorSymbol.setAttribute('aria-hidden', 'true');
+    colorSymbol.style.setProperty('--text-swatch', '#233533');
+    colorTrigger.append(colorSymbol, document.createTextNode('文字颜色'));
+    palette.addEventListener('beforetoggle', event => {
+      if (event.newState !== 'open') return;
+      remember();
+      const bounds = colorTrigger.getBoundingClientRect();
+      const width = Math.min(190, innerWidth - 16);
+      palette.style.left = Math.max(8, Math.min(bounds.left, innerWidth - width - 8)) + 'px';
+      const below = innerHeight - bounds.bottom;
+      palette.style.top = below >= 115 ? bounds.bottom + 5 + 'px' : 'auto';
+      palette.style.bottom = below >= 115 ? 'auto' : innerHeight - bounds.top + 5 + 'px';
     });
-    toolbar.append(color);
+    for (const [label, value] of [['默认', '#233533'], ['红色', '#a63835'], ['橙色', '#985517'], ['绿色', '#18715b'], ['蓝色', '#285da5'], ['紫色', '#714c9a']]) {
+      const choice = detailButton('', 'color-choice', () => {
+        palette.hidePopover();
+        format('foreColor', value);
+        colorSymbol.style.setProperty('--text-swatch', value);
+      });
+      choice.type = 'button';
+      const swatch = create('span', 'color-swatch');
+      swatch.setAttribute('aria-hidden', 'true');
+      swatch.style.setProperty('--text-swatch', value);
+      choice.append(swatch, document.createTextNode(label));
+      palette.append(choice);
+    }
+    toolbar.append(colorTrigger, palette);
+    if (forNote) {
+      const tableButton = detailButton('表格', 'action', () => {
+        remember();
+        insertNoteTable = (rows, columns) => {
+          const table = document.createElement('table');
+          for (let row = 0; row < rows; row++) {
+            const line = table.insertRow();
+            for (let column = 0; column < columns; column++) line.insertCell().append(document.createElement('br'));
+          }
+          const previous = new Set(editor.querySelectorAll('table'));
+          format('insertHTML', table.outerHTML + '<p><br></p>');
+          const first = [...editor.querySelectorAll('table')].find(element => !previous.has(element))?.rows[0]?.cells[0];
+          if (first) {
+            window.getSelection().collapse(first, 0);
+            remember();
+          }
+        };
+        byId('note-table-dialog').showModal();
+      });
+      tableButton.type = 'button';
+      toolbar.append(tableButton);
+      tableActions = create('select', 'text-color');
+      tableActions.setAttribute('aria-label', '插入行列');
+      tableActions.title = '把光标放进表格单元格后插入行列';
+      tableActions.disabled = true;
+      for (const [value, label] of [['', '插入行列'], ['above', '上方插入行'], ['below', '下方插入行'],
+        ['left', '左侧插入列'], ['right', '右侧插入列']]) {
+        const option = create('option', '', label);
+        option.value = value;
+        tableActions.append(option);
+      }
+      tableActions.addEventListener('change', () => {
+        const action = tableActions.value;
+        tableActions.value = '';
+        const cell = currentTableCell();
+        if (!action || !cell) return;
+        const table = cell.closest('table');
+        const replacement = table.cloneNode(true);
+        const target = replacement.rows[cell.parentElement.rowIndex].cells[cell.cellIndex];
+        const focus = expandNoteTable(replacement, target, action);
+        const marker = newId();
+        focus.dataset.insertedTableCell = marker;
+        const range = document.createRange();
+        range.selectNode(table);
+        editor.focus();
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.execCommand('insertHTML', false, replacement.outerHTML);
+        if (editor.contains(table)) table.replaceWith(replacement);
+        const inserted = editor.querySelector('[data-inserted-table-cell="' + CSS.escape(marker) + '"]');
+        if (inserted) {
+          delete inserted.dataset.insertedTableCell;
+          selection.collapse(inserted, 0);
+        }
+        remember();
+        syncPlaceholder();
+        update();
+      });
+      toolbar.append(tableActions);
+    }
     toolbar.addEventListener('mousedown', event => {
       if (event.target.closest('button')) event.preventDefault();
     });
-    for (const event of ['keyup', 'mouseup', 'blur']) editor.addEventListener(event, remember);
+    for (const event of ['keyup', 'mouseup', 'focus', 'blur']) editor.addEventListener(event, remember);
     editor.addEventListener('input', () => {
       remember();
       syncPlaceholder();
@@ -1331,7 +1533,9 @@
       const anchor = event.target.closest('a');
       if (!anchor) return;
       event.preventDefault();
-      if ((event.ctrlKey || event.metaKey) && safeUrl(anchor.href)) window.open(anchor.href, '_blank', 'noopener');
+      if (!(event.ctrlKey || event.metaKey) || !safeUrl(anchor.href)) return;
+      if (desktop?.openLink) desktop.openLink(anchor.href).catch(error => showToast(error.message));
+      else window.open(anchor.href, '_blank', 'noopener');
     });
     const head = create('div', 'editor-head');
     head.append(toolbar);
@@ -1396,11 +1600,7 @@
         view = 'notes';
         render();
         const body = byId('note-body');
-        const start = item.noteExcerpt && body ? body.value.indexOf(item.noteExcerpt) : -1;
-        if (start >= 0) {
-          body.focus();
-          body.setSelectionRange(start, start + item.noteExcerpt.length);
-        } else {
+        if (!body || !highlightNoteExcerpt(body, item.noteExcerpt)) {
           byId('note-title')?.focus();
         }
       });
@@ -1449,7 +1649,7 @@
       field.reportValidity();
     }
 
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       const current = values();
       const name = current.name.trim();
@@ -1481,7 +1681,7 @@
       };
       const tasks = isNew ? [saved, ...data.tasks] : data.tasks.map(task => task.id === item.id ? saved : task);
       const next = { ...data, tasks };
-      if (!storeData(next)) {
+      if (!await storeData(next)) {
         setEditorStatus(status, '保存失败，当前修改已保留，请重试。', 'error');
         return;
       }
@@ -1758,6 +1958,31 @@
   const noteDrafts = new Map();
   let selectedNote = null;
   let newNote = null;
+  let insertNoteTable = null;
+  let createTaskFromNote = null;
+
+  function highlightNoteExcerpt(editor, excerpt) {
+    const needle = excerpt?.replace(/\s/g, '');
+    if (!needle) return false;
+    const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+    const points = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (let offset = 0; offset < node.length; offset++) {
+        if (!/\s/.test(node.data[offset])) points.push({ node, offset, char: node.data[offset] });
+      }
+    }
+    const offset = points.map(point => point.char).join('').indexOf(needle);
+    if (offset < 0) return false;
+    const start = points[offset];
+    const end = points[offset + needle.length - 1];
+    const range = document.createRange();
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset + 1);
+    editor.focus();
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    return true;
+  }
 
   function renderNoteList() {
     const query = byId('note-search').value.trim().toLowerCase();
@@ -1805,12 +2030,11 @@
     title.placeholder = '笔记标题';
     title.setAttribute('aria-label', '笔记标题');
     title.value = draft.name;
-    const body = create('textarea', 'note-body');
-    body.id = 'note-body';
-    body.maxLength = 4000;
-    body.placeholder = '记录想法、会议要点或后续行动…';
-    body.setAttribute('aria-label', '笔记正文');
-    body.value = draft.body;
+    const noteHtml = entry => entry.bodyHtml ? cleanRichHtml(entry.bodyHtml) : plainRichHtml(entry.body);
+    const { shell, editor: body } = richEditor(noteHtml(draft), () => {
+      refresh();
+      updateSelection();
+    }, true);
     const footer = create('footer', 'editor-status note-footer');
     const status = create('span', '');
     status.setAttribute('role', 'status');
@@ -1834,18 +2058,29 @@
       const task = linked.find(item => item.id === linkedMenu.value);
       if (task) openNoteTask(task);
     });
-    const excerpt = () => body.value.slice(body.selectionStart, body.selectionEnd).trim();
-    const values = () => ({ name: title.value, body: body.value });
-    const changed = () => title.value !== note.name || body.value !== note.body;
-    const refresh = () => {
-      if (changed()) noteDrafts.set(note.id, values());
-      else noteDrafts.delete(note.id);
-      setEditorStatus(status, changed() ? '有未保存的修改' : note === newNote ? '尚未保存' : '已保存',
-        changed() || note === newNote ? '' : 'saved');
+    const excerpt = (includeHtml = false) => {
+      const selection = window.getSelection();
+      if (!selection.rangeCount || selection.isCollapsed || !body.contains(selection.getRangeAt(0).commonAncestorContainer)) return null;
+      const text = selection.toString().trim();
+      if (!text) return null;
+      if (!includeHtml) return { text };
+      const content = create('div');
+      content.append(selection.getRangeAt(0).cloneContents());
+      return { text, html: cleanRichHtml(content.innerHTML) || plainRichHtml(text) };
     };
-    for (const field of [title, body]) field.addEventListener('input', refresh);
+    const values = () => ({ name: title.value, body: body.innerText.trim(), bodyHtml: cleanRichHtml(body.innerHTML) });
+    const changed = value => value.name !== note.name || value.bodyHtml !== noteHtml(note);
+    const refresh = () => {
+      const value = values();
+      const dirty = changed(value);
+      if (dirty) noteDrafts.set(note.id, value);
+      else noteDrafts.delete(note.id);
+      setEditorStatus(status, dirty ? '有未保存的修改' : note === newNote ? '尚未保存' : '已保存',
+        dirty || note === newNote ? '' : 'saved');
+    };
+    title.addEventListener('input', refresh);
 
-    function save(selection = '') {
+    async function save(selection = null, taskTitle = '') {
       const value = values();
       const name = value.name.trim();
       if (!name) {
@@ -1853,35 +2088,34 @@
         title.focus();
         return;
       }
-      if (name.length > 100 || value.body.length > 4000) {
+      if (name.length > 100 || value.body.length > 4000 || value.bodyHtml.length > 48000) {
         setEditorStatus(status, '笔记标题最多 100 字，正文最多 4000 字。', 'error');
-        return;
+        return false;
       }
-      const existing = selection && linked.find(task => (task.noteExcerpt ?? task.details ?? '').trim() === selection);
-      const hasChanges = note === newNote || changed();
+      const existing = selection && linked.find(task => (task.noteExcerpt ?? task.details ?? '').trim() === selection.text);
+      const hasChanges = note === newNote || changed(value);
       if (!hasChanges && (!selection || existing)) {
         if (selection) openNoteTask(existing);
         else setEditorStatus(status, '已保存', 'saved');
-        return;
+        return true;
       }
-      const stored = { id: note.id, name, body: value.body, modifiedAt: Date.now() };
+      const stored = { id: note.id, name, body: value.body, bodyHtml: value.bodyHtml, modifiedAt: Date.now() };
       const notes = (data.notes ?? []).filter(item => item.id !== note.id);
       notes.unshift(stored);
-      const line = selection.split(/\r?\n/)[0];
-      const taskTitle = (line.replace(/^\s*(?:[-*•]|\d+[.、])\s*/, '').trim() || line).slice(0, 100);
       const task = selection && !existing ? {
-        id: newId(), name: taskTitle, noteId: note.id, noteExcerpt: selection, details: selection, detailsHtml: '',
+        id: newId(), name: taskTitle, noteId: note.id, noteExcerpt: selection.text, details: selection.text, detailsHtml: selection.html,
         due: '', remind: '', done: false, fired: null, priority: 'normal'
       } : null;
       const next = { ...data, notes, tasks: task ? [task, ...data.tasks] : data.tasks };
-      if (!storeData(next)) {
+      if (!await storeData(next)) {
         setEditorStatus(status, '保存失败，当前修改已保留。', 'error');
-        return;
+        return false;
       }
       data = next;
       noteDrafts.delete(note.id);
       if (note === newNote) newNote = null;
       if (selection) {
+        byId('note-task-dialog').close();
         showToast(task ? '已从笔记生成待办' : '已保存笔记');
         openNoteTask(task ?? existing);
       } else {
@@ -1891,6 +2125,7 @@
         setEditorStatus(status, '已保存', 'saved');
         discard.textContent = '删除';
       }
+      return true;
     }
 
     const discard = detailButton(note === newNote ? '取消新增' : '删除', 'action', () => {
@@ -1902,9 +2137,9 @@
         byId('add-note').focus();
         return;
       }
-      ask('删除笔记', '删除「' + note.name + '」？', '删除笔记', () => {
+      ask('删除笔记', '删除「' + note.name + '」？', '删除笔记', async () => {
         const next = { ...data, notes: data.notes.filter(item => item.id !== note.id) };
-        if (!storeData(next)) return;
+        if (!await storeData(next)) return;
         data = next;
         noteDrafts.delete(note.id);
         selectedNote = null;
@@ -1914,19 +2149,36 @@
     });
     discard.type = 'button';
     const generate = detailButton('选区转待办', 'btn', () => {
-      const selection = excerpt();
-      if (selection) save(selection);
+      const selection = excerpt(true);
+      if (!selection) return;
+      if (!title.value.trim()) {
+        setEditorStatus(status, '请输入笔记标题。', 'error');
+        title.focus();
+        return;
+      }
+      if (linked.some(task => (task.noteExcerpt ?? task.details ?? '').trim() === selection.text)) {
+        save(selection);
+        return;
+      }
+      const field = byId('note-task-name');
+      const suffix = '（待办）';
+      field.value = title.value.trim().slice(0, 100 - suffix.length) + suffix;
+      field.setCustomValidity('');
+      createTaskFromNote = name => save(selection, name);
+      byId('note-task-dialog').showModal();
+      field.select();
     });
     generate.id = 'generate-note-task';
     generate.type = 'button';
     generate.setAttribute('aria-describedby', selectionHint.id);
     generate.addEventListener('mousedown', event => event.preventDefault());
     const updateSelection = () => {
-      const length = excerpt().length;
+      const length = excerpt()?.text.length ?? 0;
       generate.disabled = length === 0;
       selectionHint.textContent = length ? '已选 ' + length + ' 字' : '选中要跟进的文字即可转为待办。';
     };
-    for (const event of ['selectionchange', 'select', 'keyup', 'pointerup', 'input']) body.addEventListener(event, updateSelection);
+    for (const event of ['keyup', 'pointerup', 'note-selection-change']) body.addEventListener(event, updateSelection);
+    form.addEventListener('focusin', updateSelection);
     const saveButton = create('button', 'btn primary', '保存');
     saveButton.type = 'submit';
     form.addEventListener('submit', event => {
@@ -1934,8 +2186,9 @@
       save();
     });
     head.append(title, linkedMenu, generate, saveButton, discard);
-    form.append(head, body, footer);
-    refresh();
+    form.append(head, shell, footer);
+    const dirty = noteDrafts.has(note.id);
+    setEditorStatus(status, dirty ? '有未保存的修改' : note === newNote ? '尚未保存' : '已保存', dirty || note === newNote ? '' : 'saved');
     updateSelection();
     return form;
   }
@@ -1971,6 +2224,29 @@
 
   byId('add-note').addEventListener('click', beginNote);
   byId('note-search').addEventListener('input', renderNoteList);
+  document.addEventListener('selectionchange', () => {
+    if (view === 'notes') byId('note-body')?.dispatchEvent(new Event('note-selection-change'));
+  });
+  byId('cancel-note-table').addEventListener('click', () => byId('note-table-dialog').close());
+  byId('note-table-dialog').addEventListener('close', () => { insertNoteTable = null; });
+  byId('note-table-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const apply = insertNoteTable;
+    byId('note-table-dialog').close();
+    apply?.(byId('note-table-rows').valueAsNumber, byId('note-table-columns').valueAsNumber);
+  });
+  byId('cancel-note-task').addEventListener('click', () => byId('note-task-dialog').close());
+  byId('note-task-dialog').addEventListener('close', () => { createTaskFromNote = null; });
+  byId('note-task-name').addEventListener('input', event => event.target.setCustomValidity(''));
+  byId('note-task-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const field = byId('note-task-name');
+    const name = field.value.trim();
+    if (!name || !await createTaskFromNote?.(name)) {
+      field.setCustomValidity(name ? '生成失败，请检查笔记长度或重试。' : '请输入待办名称。');
+      field.reportValidity();
+    }
+  });
   document.addEventListener('keydown', event => {
     if (view !== 'notes' || event.defaultPrevented || event.altKey || event.shiftKey || (!event.ctrlKey && !event.metaKey)
       || event.key.toLowerCase() !== 's' || document.querySelector('dialog[open]')) return;
@@ -2112,7 +2388,7 @@
         notices.push('提醒时间已到');
       }
       if (notices.length) {
-        persist();
+        void storeData(data);
         render();
         showReminder('待办提醒', task.name + ' · ' + notices.join('、'));
         return;
@@ -2241,7 +2517,7 @@
       if (request === logoRequest) save.disabled = false;
     }
   });
-  byId('editor-form').addEventListener('submit', event => {
+  byId('editor-form').addEventListener('submit', async event => {
     event.preventDefault();
     const item = editing;
     const nameInput = byId('item-name');
@@ -2262,7 +2538,7 @@
     const saved = { id: item?.id ?? newId(), name, url, ...(editingLogo ? { logo: editingLogo } : {}) };
     const links = item ? data.links.map(entry => entry.id === item.id ? saved : entry) : [saved, ...data.links];
     const next = { ...data, links };
-    if (!storeData(next)) return;
+    if (!await storeData(next)) return;
     data = next;
     byId('app-search').value = '';
     byId('editor').close();
@@ -2295,12 +2571,12 @@
 
   const backupKey = storageKey + '-backups';
   const defaultPlan = { frequency: 'off', day: 1, time: '18:00', savedAt: 0, lastSlot: 0 };
-  let backupState = loadBackupState();
+  let backupState = await loadBackupState();
   let failedSlot = 0;
 
-  function loadBackupState() {
+  async function loadBackupState() {
     try {
-      if (desktop) return desktopValue(desktop.readBackups());
+      if (desktop) return desktopValue(await desktop.readBackups());
       const stored = JSON.parse(localStorage.getItem(backupKey));
       if (!stored) return { plan: { ...defaultPlan }, history: [] };
       const plan = stored.plan;
@@ -2411,9 +2687,9 @@
 
   function confirmRestore(snapshot) {
     ask('恢复数据', '备份中有 ' + snapshot.tasks.length + ' 条待办、' + (snapshot.notes?.length ?? 0)
-      + ' 篇笔记和 ' + snapshot.links.length + ' 个应用入口。恢复会替换当前工作数据。', '替换并恢复', () => {
+      + ' 篇笔记和 ' + snapshot.links.length + ' 个应用入口。恢复会替换当前工作数据。', '替换并恢复', async () => {
       const restored = JSON.parse(JSON.stringify(snapshot));
-      if (!storeData(restored, true)) return;
+      if (!await storeData(restored, true)) return;
       data = restored;
       drafts.clear();
       noteDrafts.clear();
@@ -2428,9 +2704,9 @@
     });
   }
 
-  function refreshDesktopBackups(result, message) {
+  async function refreshDesktopBackups(result, message) {
     try {
-      backupState = desktopValue(result);
+      backupState = desktopValue(await result);
       if (view === 'settings') renderBackups();
       if (message) showToast(message);
     } catch (error) {
@@ -2477,8 +2753,8 @@
     });
     byId('schedule-note').textContent = '工作台在后台运行时按本机时间备份，保留最近 5 份。';
     desktop.onBackupsChanged(() => refreshDesktopBackups(desktop.readBackups()));
-    desktop.onDataChanged(() => {
-      const result = desktop.readData();
+    desktop.onDataChanged(async () => {
+      const result = await desktop.readData();
       if (!result.ok) return;
       const fired = new Map(result.value.tasks.map(task => [task.id, task]));
       for (const task of data.tasks) {
@@ -2541,6 +2817,7 @@
   setInterval(checkBackup, 30000);
 
   render();
+  if (desktop?.asyncWrites) document.body.inert = false;
   if (!storageAvailable) showToast(desktop ? '读取本地数据库失败。' : '浏览器本地存储读取失败，可通过导出备份保留修改。');
   checkReminders();
   setInterval(checkReminders, 1500);
@@ -2551,6 +2828,7 @@
       checkReminders();
     }
   });
+})();
 </script>
 </body>
 </html>

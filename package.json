@@ -1,6 +1,6 @@
 {
   "name": "ait-workbench",
-  "version": "0.8.0",
+  "version": "0.8.4",
   "private": true,
   "description": "个人待办、应用入口和本地备份",
   "author": "AIT",
@@ -23,14 +23,26 @@
     "artifactName": "Niuma-Workbench-Setup-${version}-${arch}.${ext}",
     "directories": { "output": "dist" },
     "files": ["index.html", "desktop/**/*", "package.json"],
-    "win": { "target": "nsis", "icon": "desktop/icon.ico", "signExecutable": false },
+    "win": {
+      "target": "nsis",
+      "icon": "desktop/icon.ico",
+      "signExecutable": false,
+      "compression": "maximum",
+      "electronLanguages": ["zh-CN", "zh-TW", "en-US"]
+    },
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "desktop/icon.icns",
       "artifactName": "Niuma-Workbench-${version}-mac-${arch}.${ext}",
       "hardenedRuntime": true
     },
-    "nsis": { "oneClick": true, "perMachine": false, "language": "2052", "installerIcon": "desktop/icon.ico" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "language": "2052",
+      "installerIcon": "desktop/icon.ico",
+      "differentialPackage": false
+    },
     "publish": null
   }
 }

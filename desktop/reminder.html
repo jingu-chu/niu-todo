@@ -27,6 +27,10 @@
     item.textContent = title;
     document.getElementById('items').append(item);
   }
-  document.getElementById('close').addEventListener('click', () => window.close());
+  document.getElementById('close').addEventListener('click', () => {
+    const tauri = window.__TAURI__;
+    if (tauri) tauri.core.invoke('dismiss_reminder').catch(console.error);
+    else window.close();
+  });
 </script>
 </html>

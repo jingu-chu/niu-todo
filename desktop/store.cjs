@@ -83,7 +83,10 @@ function normalizeData(data) {
     if (typeof note.body !== 'string' || note.body.length > 4000 || !Number.isSafeInteger(note.modifiedAt) || note.modifiedAt < 0) {
       throw new Error('备份中有无效的笔记。');
     }
-    return { body: note.body, modifiedAt: note.modifiedAt };
+    if (note.bodyHtml !== undefined && (typeof note.bodyHtml !== 'string' || note.bodyHtml.length > 48000)) {
+      throw new Error('备份中有无效的笔记格式。');
+    }
+    return { body: note.body, modifiedAt: note.modifiedAt, ...(note.bodyHtml ? { bodyHtml: note.bodyHtml } : {}) };
   });
   const normalized = { version: 1, tasks, links, notes };
   if (Buffer.byteLength(JSON.stringify(normalized)) > maxDataBytes) throw new Error('工作台数据超过 6 MB。');

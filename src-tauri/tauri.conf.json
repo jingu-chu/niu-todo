@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "牛马工作台预览",
+  "version": "0.9.0",
+  "identifier": "local.ait.workbench.preview",
+  "build": {
+    "frontendDist": "../dist/tauri-web",
+    "beforeBuildCommand": "node scripts/prepare-tauri.cjs",
+    "beforeDevCommand": "node scripts/prepare-tauri.cjs"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "牛马工作台预览",
+        "create": false,
+        "width": 1320,
+        "height": 870,
+        "minWidth": 475,
+        "minHeight": 500,
+        "decorations": false,
+        "shadow": false,
+        "center": true,
+        "backgroundColor": "#f3f5f4"
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": "nsis",
+    "icon": ["../desktop/icon.png", "../desktop/icon.ico", "../desktop/icon.icns"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": { "languages": ["SimpChinese"] }
+    }
+  }
+}
